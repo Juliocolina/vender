@@ -42,6 +42,17 @@ export function MisProductos({ onBack }: { onBack: () => void }) {
   const [subiendo, setSubiendo] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
+  // Modal de producto
+  const [modalAbierto, setModalAbierto] = useState(false);
+  const [productoEditando, setProductoEditando] = useState<Producto | null>(null);
+  const [nombreProducto, setNombreProducto] = useState('');
+  const [descripcion, setDescripcion] = useState('');
+  const [precio, setPrecio] = useState('');
+  const [stock, setStock] = useState('1');
+  const [imagenPreview, setImagenPreview] = useState('');
+  const [imagenFile, setImagenFile] = useState<File | null>(null);
+  const [guardando, setGuardando] = useState(false);
+
   // Cargar datos iniciales
   useEffect(() => {
     cargarDatos();
@@ -94,29 +105,145 @@ export function MisProductos({ onBack }: { onBack: () => void }) {
     setProductos(prods);
   };
 
+  // Abrir modal para nuevo producto
+  const abrirModalNuevo = () => {
+    if (!categoriaSeleccionada) {
+      alert('⚠️ Selecciona una categoría primero');
+      return;
+    }
+    setProductoEditando(null);
+    setNombreProducto('');
+    setDescripcion('');
+    setPrecio('');
+    setStock('1');
+    setImagenPreview('');
+    setImagenFile(null);
+    setModalAbierto(true);
+  };
+
+  // Abrir modal para editar producto existente
+  const abrirModalEditar = (producto: Producto) => {
+    setProductoEditando(producto);
+    setNombreProducto(producto.name);
+    setDescripcion(producto.description || '');
+    setPrecio(producto.price.toString());
+    setStock(producto.stock.toString());
+    setImagenPreview(producto.image_url || '');
+    setImagenFile(null);
+    setModalAbierto(true);
+  };
+
+  // Handle subir imagen en modal
+  const handleImagenChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setImagenFile(file);
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      setImagenPreview(ev.target?.result as string);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  // Guardar producto (crear o actualizar)
+  const handleGuardarProducto = async () => {
+    if (!storeId || !nombreProducto.trim() || !precio || !categoriaSeleccionada) {
+      alert('⚠️ Completa todos los campos obligatorios');
+      return;
+    }
+
+    setGuardando(true);
+    let imageUrl = imagenPreview;
+
+    // Subir nueva imagen si se seleccionó
+    if (imagenFile) {
+      const uploadedUrl = await subirImagenProducto(imagenFile, storeId);
+      if (uploadedUrl) {
+        imageUrl = uploadedUrl;
+      }
+    }
+
+    try {
+      if (productoEditando) {
+        // Actualizar producto existente
+        const exito = await actualizarProducto(productoEditando.id, {
+          name: nombreProducto,
+          description: descripcion || null,
+          price: parseFloat(precio),
+          stock: parseInt(stock),
+          image_url: imageUrl || null,
+          category_id: categoriaSeleccionada,
+        });
+        
+        if (exito) {
+          await cargarProductos();
+          setModalAbierto(false);
+          alert('✅ Producto actualizado');
+        } else {
+          alert('Error al actualizar el producto');
+        }
+      } else {
+        // Crear nuevo producto
+        const nuevo = await crearProducto(storeId, {
+          name: nombreProducto,
+          description: descripcion || undefined,
+          price: parseFloat(precio),
+          stock: parseInt(stock),
+          image_url: imageUrl || undefined,
+          category_id: categoriaSeleccionada,
+        });
+
+        if (nuevo) {
+          await cargarProductos();
+          setModalAbierto(false);
+          alert('✅ Producto creado');
+        } else {
+          alert('Error al crear el producto');
+        }
+      }
+    } catch (error) {
+      console.error('Error:', error);
+      alert('Error al guardar el producto');
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  // Subir desde galería (crear producto y abrir modal de edición)
   const handleSubirDesdeGaleria = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files || files.length === 0 || !storeId) return;
 
+    if (!categoriaSeleccionada) {
+      alert('⚠️ Selecciona una categoría primero');
+      return;
+    }
+
     setSubiendo(true);
 
-    for (const file of Array.from(files)) {
-      // Subir imagen
-      const imageUrl = await subirImagenProducto(file, storeId);
-      
-      // Crear producto
-      await crearProducto(storeId, {
+    // Subir primera imagen y abrir modal
+    const file = files[0];
+    const imageUrl = await subirImagenProducto(file, storeId);
+    
+    if (imageUrl) {
+      // Crear producto temporal con datos básicos
+      const nuevoProducto = await crearProducto(storeId, {
         name: file.name.replace(/\.[^/.]+$/, ""),
         price: 0,
         stock: 1,
-        image_url: imageUrl || undefined,
-        category_id: categoriaSeleccionada || undefined
+        image_url: imageUrl,
+        category_id: categoriaSeleccionada,
       });
+
+      if (nuevoProducto) {
+        await cargarProductos();
+        // Abrir modal para editar
+        abrirModalEditar(nuevoProducto);
+      }
     }
 
-    await cargarProductos();
     setSubiendo(false);
-    alert(`✅ ${files.length} productos creados`);
   };
 
   const descargarPlantilla = () => {
@@ -135,6 +262,11 @@ export function MisProductos({ onBack }: { onBack: () => void }) {
   const handleImportarExcel = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !storeId) return;
+
+    if (!categoriaSeleccionada) {
+      alert('⚠️ Selecciona una categoría primero');
+      return;
+    }
 
     setSubiendo(true);
     
@@ -289,57 +421,67 @@ export function MisProductos({ onBack }: { onBack: () => void }) {
                 </div>
               </div>
 
-              {/* Menú Dropdown */}
-              <div className="relative" ref={menuRef}>
+              {/* Botón crear producto */}
+              <div className="flex items-center gap-3">
                 <button
-                  onClick={() => setMenuAbierto(!menuAbierto)}
-                  disabled={subiendo}
-                  className="text-vender-blue font-bold py-2 px-3 text-sm transition-colors flex items-center gap-1 hover:text-vender-gold disabled:opacity-50"
+                  onClick={abrirModalNuevo}
+                  className="bg-vender-gold hover:bg-[#b8962e] text-vender-blue font-bold py-2 px-4 rounded-xl text-sm transition-colors"
                 >
-                  {subiendo ? (
-                    <>
-                      <div className="w-4 h-4 border-2 border-vender-blue border-t-transparent rounded-full animate-spin" />
-                      <span>Subiendo...</span>
-                    </>
-                  ) : (
-                    <>
-                      <span>Subir</span>
-                      <svg className={`w-4 h-4 transition-transform ${menuAbierto ? "rotate-180" : ""}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                      </svg>
-                    </>
-                  )}
+                  + Crear Producto
                 </button>
 
-                {menuAbierto && !subiendo && (
-                  <div className="absolute right-0 mt-2 w-44 bg-white rounded-xl shadow-lg border border-gray-200 py-2 z-50">
-                    <label className="block px-4 py-2.5 hover:bg-gray-50 cursor-pointer transition-colors">
-                      <span className="font-medium text-gray-700">Desde galería</span>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        multiple
-                        className="hidden"
-                        onChange={(e) => { handleSubirDesdeGaleria(e); setMenuAbierto(false); }}
-                      />
-                    </label>
-                    <label className="block px-4 py-2.5 hover:bg-gray-50 cursor-pointer transition-colors">
-                      <span className="font-medium text-gray-700">Importar Excel</span>
-                      <input
-                        type="file"
-                        accept=".xlsx,.xls,.csv"
-                        className="hidden"
-                        onChange={(e) => { handleImportarExcel(e); setMenuAbierto(false); }}
-                      />
-                    </label>
-                    <button
-                      onClick={() => { descargarPlantilla(); setMenuAbierto(false); }}
-                      className="w-full text-left px-4 py-2.5 hover:bg-gray-50 transition-colors"
-                    >
-                      <span className="font-medium text-gray-700">Descargar plantilla</span>
-                    </button>
-                  </div>
-                )}
+                {/* Menú Dropdown */}
+                <div className="relative" ref={menuRef}>
+                  <button
+                    onClick={() => setMenuAbierto(!menuAbierto)}
+                    disabled={subiendo}
+                    className="text-vender-blue font-bold py-2 px-3 text-sm transition-colors flex items-center gap-1 hover:text-vender-gold disabled:opacity-50"
+                  >
+                    {subiendo ? (
+                      <>
+                        <div className="w-4 h-4 border-2 border-vender-blue border-t-transparent rounded-full animate-spin" />
+                        <span>Subiendo...</span>
+                      </>
+                    ) : (
+                      <>
+                        <span>Acciones</span>
+                        <svg className={`w-4 h-4 transition-transform ${menuAbierto ? "rotate-180" : ""}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                        </svg>
+                      </>
+                    )}
+                  </button>
+
+                  {menuAbierto && !subiendo && (
+                    <div className="absolute right-0 mt-2 w-44 bg-white rounded-xl shadow-lg border border-gray-200 py-2 z-50">
+                      <label className="block px-4 py-2.5 hover:bg-gray-50 cursor-pointer transition-colors">
+                        <span className="font-medium text-gray-700">Desde galería</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          multiple
+                          className="hidden"
+                          onChange={(e) => { handleSubirDesdeGaleria(e); setMenuAbierto(false); }}
+                        />
+                      </label>
+                      <label className="block px-4 py-2.5 hover:bg-gray-50 cursor-pointer transition-colors">
+                        <span className="font-medium text-gray-700">Importar Excel</span>
+                        <input
+                          type="file"
+                          accept=".xlsx,.xls,.csv"
+                          className="hidden"
+                          onChange={(e) => { handleImportarExcel(e); setMenuAbierto(false); }}
+                        />
+                      </label>
+                      <button
+                        onClick={() => { descargarPlantilla(); setMenuAbierto(false); }}
+                        className="w-full text-left px-4 py-2.5 hover:bg-gray-50 transition-colors"
+                      >
+                        <span className="font-medium text-gray-700">Descargar plantilla</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
 
@@ -348,40 +490,15 @@ export function MisProductos({ onBack }: { onBack: () => void }) {
               <div className="text-center py-16 bg-gray-50 rounded-2xl border-2 border-dashed border-gray-300">
                 <span className="text-6xl mb-4 block opacity-50">📦</span>
                 <p className="text-gray-500 font-medium mb-2">No tienes productos en esta categoría</p>
-                <p className="text-sm text-gray-400 mb-6">Sube múltiples productos desde tu galería</p>
+                <p className="text-sm text-gray-400 mb-6">Crea tu primer producto</p>
                 
-                <div className="flex flex-col sm:flex-row gap-3 justify-center">
-                  <label className="cursor-pointer bg-vender-gold hover:bg-[#b8962e] text-vender-blue font-bold py-3 px-6 rounded-xl transition-colors inline-flex items-center gap-2 justify-center">
-                    <span className="text-xl">📤</span>
-                    <span>Desde galería</span>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      multiple
-                      className="hidden"
-                      onChange={handleSubirDesdeGaleria}
-                      disabled={subiendo}
-                    />
-                  </label>
-                  <label className="cursor-pointer bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-6 rounded-xl transition-colors inline-flex items-center gap-2 justify-center">
-                    <span className="text-xl">📊</span>
-                    <span>Importar Excel</span>
-                    <input
-                      type="file"
-                      accept=".xlsx,.xls,.csv"
-                      className="hidden"
-                      onChange={handleImportarExcel}
-                      disabled={subiendo}
-                    />
-                  </label>
-                  <button
-                    onClick={descargarPlantilla}
-                    className="bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold py-3 px-6 rounded-xl transition-colors inline-flex items-center gap-2 justify-center"
-                  >
-                    <span className="text-xl">📥</span>
-                    <span>Descargar plantilla</span>
-                  </button>
-                </div>
+                <button
+                  onClick={abrirModalNuevo}
+                  className="bg-vender-gold hover:bg-[#b8962e] text-vender-blue font-bold py-3 px-6 rounded-xl transition-colors inline-flex items-center gap-2 justify-center"
+                >
+                  <span>+</span>
+                  <span>Crear Producto</span>
+                </button>
               </div>
             ) : (
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
@@ -397,7 +514,12 @@ export function MisProductos({ onBack }: { onBack: () => void }) {
                         <div className="w-full h-full flex items-center justify-center text-4xl opacity-40">📦</div>
                       )}
                       <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
-                        <button className="bg-white text-vender-blue p-2 rounded-lg hover:bg-gray-100">✏️</button>
+                        <button 
+                          onClick={() => abrirModalEditar(producto)}
+                          className="bg-white text-vender-blue p-2 rounded-lg hover:bg-gray-100"
+                        >
+                          ✏️
+                        </button>
                         <button 
                           onClick={() => handleEliminarProducto(producto.id)}
                           className="bg-red-500 text-white p-2 rounded-lg hover:bg-red-600"
@@ -420,6 +542,126 @@ export function MisProductos({ onBack }: { onBack: () => void }) {
           </div>
         )}
       </div>
+
+      {/* Modal de Producto */}
+      {modalAbierto && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto">
+            <div className="p-4 border-b border-gray-200 flex items-center justify-between">
+              <h3 className="font-bold text-vender-blue">
+                {productoEditando ? 'Editar Producto' : 'Nuevo Producto'}
+              </h3>
+              <button
+                onClick={() => setModalAbierto(false)}
+                className="text-gray-400 hover:text-gray-600"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="p-6 space-y-4">
+              {/* Imagen */}
+              <div>
+                <label className="block text-sm font-bold text-gray-700 mb-2">Imagen</label>
+                <div className="flex gap-3">
+                  <div className="w-20 h-20 rounded-lg bg-gray-100 overflow-hidden flex-shrink-0">
+                    {imagenPreview ? (
+                      <img src={imagenPreview} alt="Preview" className="w-full h-full object-cover" />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-gray-400 text-2xl">📦</div>
+                    )}
+                  </div>
+                  <label className="flex-1 cursor-pointer">
+                    <div className="border-2 border-dashed border-gray-300 rounded-lg p-4 text-center hover:border-vender-gold transition-colors">
+                      <span className="text-sm text-gray-500">Cambiar imagen</span>
+                    </div>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={handleImagenChange}
+                    />
+                  </label>
+                </div>
+              </div>
+
+              {/* Nombre */}
+              <div>
+                <label className="block text-sm font-bold text-gray-700 mb-1">Nombre *</label>
+                <input
+                  type="text"
+                  value={nombreProducto}
+                  onChange={(e) => setNombreProducto(e.target.value)}
+                  placeholder="Nombre del producto"
+                  className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-vender-gold focus:outline-none"
+                />
+              </div>
+
+              {/* Descripción */}
+              <div>
+                <label className="block text-sm font-bold text-gray-700 mb-1">Descripción</label>
+                <textarea
+                  value={descripcion}
+                  onChange={(e) => setDescripcion(e.target.value)}
+                  placeholder="Descripción del producto"
+                  rows={3}
+                  className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-vender-gold focus:outline-none resize-none"
+                />
+              </div>
+
+              {/* Precio y Stock */}
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-bold text-gray-700 mb-1">Precio *</label>
+                  <input
+                    type="number"
+                    value={precio}
+                    onChange={(e) => setPrecio(e.target.value)}
+                    placeholder="0.00"
+                    step="0.01"
+                    min="0"
+                    className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-vender-gold focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-bold text-gray-700 mb-1">Stock</label>
+                  <input
+                    type="number"
+                    value={stock}
+                    onChange={(e) => setStock(e.target.value)}
+                    min="0"
+                    className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-vender-gold focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              {/* Categoría seleccionada */}
+              <div className="bg-gray-50 p-3 rounded-xl">
+                <p className="text-xs text-gray-500">Categoría</p>
+                <p className="font-bold text-gray-800">{categoriaActiva?.name}</p>
+              </div>
+
+              {/* Botones */}
+              <div className="flex gap-2 pt-2">
+                <button
+                  onClick={handleGuardarProducto}
+                  disabled={guardando || !nombreProducto.trim() || !precio}
+                  className="flex-1 bg-vender-gold text-vender-blue font-bold py-3 rounded-xl hover:bg-[#b8962e] transition-colors disabled:opacity-50"
+                >
+                  {guardando ? 'Guardando...' : productoEditando ? 'Guardar Cambios' : 'Crear Producto'}
+                </button>
+                <button
+                  onClick={() => setModalAbierto(false)}
+                  className="px-4 py-3 border-2 border-gray-200 rounded-xl text-gray-600 font-bold hover:bg-gray-100"
+                  disabled={guardando}
+                >
+                  Cancelar
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

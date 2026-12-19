@@ -13,9 +13,21 @@ const publicRoutes = [
 export async function proxy(request: NextRequest) {
   // Crear cliente de Supabase para proxy
   const { supabase, response } = createMiddlewareClient(request)
-  
-  // Actualizar sesión
-  const { data: { session } } = await supabase.auth.getSession()
+  let user = null
+
+  // Validar sesión contra el servidor de Supabase
+  try {
+    const { data, error } = await supabase.auth.getUser()
+    
+    if (error && error.code !== 'refresh_token_not_found') {
+      throw error
+    }
+    
+    user = data.user
+  } catch (err: any) {
+    // Log limpio sin exponer datos internos
+    console.error('Error de autenticación en proxy:', err?.code || err?.message)
+  }
   
   // Ruta actual
   const { pathname } = request.nextUrl
@@ -25,19 +37,19 @@ export async function proxy(request: NextRequest) {
     pathname === route || pathname.startsWith(route)
   )
   
-  // Si no hay sesión y la ruta NO es pública, redirigir a home
-  if (!session && !isPublicRoute) {
+  // Si no hay usuario autenticado y la ruta NO es pública, redirigir a home
+  if (!user && !isPublicRoute) {
     return NextResponse.redirect(new URL('/', request.url))
   }
   
-  // Si hay sesión, verificar si tiene tienda
-  if (session) {
+  // Si hay usuario autenticado, verificar si tiene tienda
+  if (user) {
     try {
       // Verificar si el usuario YA tiene tienda en la base de datos
       const { data: store, error } = await supabase
         .from('stores')
         .select('id')
-        .eq('user_id', session.user.id)
+        .eq('user_id', user.id)
         .single()
       
       // Si error es porque tabla no existe, tratar como "no tiene tienda"
@@ -70,7 +82,6 @@ export async function proxy(request: NextRequest) {
       }
     }
   }
-  
   
   return response
 }

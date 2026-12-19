@@ -41,15 +41,14 @@ export default function OnboardingPage() {
       const { data: { user }, error: userError } = await supabase.auth.getUser();
       if (userError || !user) throw new Error("Inicia sesión nuevamente.");
       
-      const formattedWhatsapp = whatsapp.startsWith('+') ? `+${whatsapp}` : `+${whatsapp}`;
-      const cleanWhatsapp = formattedWhatsapp.replace('++', '+');
+      const formattedWhatsapp = `https://wa.me/${whatsapp.replace(/\+/g, '')}`;
 
       const { data: store, error: saveError } = await supabase
         .from('stores')
         .insert([{
           user_id: user.id,
           name: storeName,
-          whatsapp: cleanWhatsapp,
+          whatsapp: formattedWhatsapp,
           country: country,
         }])
         .select()

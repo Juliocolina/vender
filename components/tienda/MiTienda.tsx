@@ -3,14 +3,13 @@
 import { useState, useEffect } from "react";
 import { getUser } from "@/lib/supabase/auth";
 import { obtenerMiTienda, actualizarTienda, subirLogoTienda, Store } from "@/lib/supabase/tienda";
-import { obtenerCategorias, crearCategoria, crearProducto, subirImagenProducto, obtenerProductos, Categoria as CategoriaDB, Producto as ProductoDB } from "@/lib/supabase/productos";
+import { obtenerCategorias, crearCategoria, Categoria as CategoriaDB } from "@/lib/supabase/productos";
 import { obtenerBanners, crearBanner, subirImagenBanner, eliminarBanner, Banner as BannerDB } from "@/lib/supabase/banners";
 
-type Tab = "general" | "banners" | "redes" | "categorias" | "productos";
+type Tab = "general" | "banners" | "redes" | "categorias";
 
 // Usar tipos de la base de datos
 type Categoria = CategoriaDB;
-type Producto = ProductoDB;
 type Banner = BannerDB;
 
 export function MiTienda({ onBack }: { onBack: () => void }) {
@@ -55,7 +54,6 @@ export function MiTienda({ onBack }: { onBack: () => void }) {
     { id: "banners" as Tab, label: "Banners", icon: "🖼️" },
     { id: "redes" as Tab, label: "Redes", icon: "🔗" },
     { id: "categorias" as Tab, label: "Categorías", icon: "🏷️" },
-    { id: "productos" as Tab, label: "Productos", icon: "📦" },
   ];
 
   return (
@@ -118,7 +116,6 @@ export function MiTienda({ onBack }: { onBack: () => void }) {
             {activeTab === "banners" && <BannersTab storeId={storeId} categorias={categorias} />}
             {activeTab === "redes" && <RedesTab store={store} setStore={setStore} storeId={storeId} />}
             {activeTab === "categorias" && <CategoriasTab categorias={categorias} setCategorias={setCategorias} storeId={storeId} />}
-            {activeTab === "productos" && <ProductosTab categorias={categorias} storeId={storeId} />}
           </div>
         )}
       </div>
@@ -679,214 +676,6 @@ function CategoriasTab({ categorias, setCategorias, storeId }: {
                   <p className="font-bold text-gray-800">{cat.name}</p>
                   <p className="text-xs text-gray-500">{cat.productos_count || 0} productos</p>
                 </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function ProductosTab({ categorias, storeId }: { 
-  categorias: Categoria[];
-  storeId: string | null;
-}) {
-  const [productos, setProductos] = useState<Producto[]>([]);
-  const [mostrarFormulario, setMostrarFormulario] = useState(false);
-  const [creando, setCreando] = useState(false);
-  const [nombreProducto, setNombreProducto] = useState('');
-  const [descripcion, setDescripcion] = useState('');
-  const [precio, setPrecio] = useState('');
-  const [stock, setStock] = useState('1');
-  const [categoriaId, setCategoriaId] = useState('');
-  const [imagenFile, setImagenFile] = useState<File | null>(null);
-  const [subiendoImagen, setSubiendoImagen] = useState(false);
-
-  useEffect(() => {
-    if (storeId) {
-      cargarProductos();
-    }
-  }, [storeId]);
-
-  const cargarProductos = async () => {
-    if (!storeId) return;
-    const productosData = await obtenerProductos(storeId);
-    setProductos(productosData);
-  };
-
-  const crearNuevoProducto = async () => {
-    if (!storeId || !nombreProducto.trim() || !precio) return;
-
-    setCreando(true);
-    let imagenUrl = '';
-
-    if (imagenFile) {
-      setSubiendoImagen(true);
-      imagenUrl = await subirImagenProducto(imagenFile, storeId) || '';
-      setSubiendoImagen(false);
-    }
-
-    const nuevoProducto = await crearProducto(storeId, {
-      name: nombreProducto,
-      description: descripcion || undefined,
-      price: parseFloat(precio),
-      stock: parseInt(stock),
-      category_id: categoriaId || undefined,
-      image_url: imagenUrl || undefined,
-    });
-
-    if (nuevoProducto) {
-      setProductos([nuevoProducto, ...productos]);
-      setNombreProducto('');
-      setDescripcion('');
-      setPrecio('');
-      setStock('1');
-      setCategoriaId('');
-      setImagenFile(null);
-      setMostrarFormulario(false);
-    } else {
-      alert('Error al crear el producto');
-    }
-    setCreando(false);
-  };
-
-  return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h2 className="text-lg font-bold text-vender-blue">Productos</h2>
-        <button 
-          onClick={() => setMostrarFormulario(true)}
-          className="bg-vender-gold hover:bg-[#b8962e] text-vender-blue font-bold py-2 px-4 rounded-xl text-sm transition-colors"
-        >
-          + Nuevo
-        </button>
-      </div>
-
-      {mostrarFormulario && (
-        <div className="bg-gray-50 rounded-xl p-6 space-y-4">
-          <h3 className="font-bold text-gray-800">Nuevo Producto</h3>
-          
-          <div>
-            <label className="block text-sm font-bold text-gray-700 mb-1">Nombre *</label>
-            <input
-              type="text"
-              value={nombreProducto}
-              onChange={(e) => setNombreProducto(e.target.value)}
-              placeholder="Nombre del producto"
-              className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-vender-gold focus:outline-none"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-bold text-gray-700 mb-1">Descripción</label>
-            <textarea
-              value={descripcion}
-              onChange={(e) => setDescripcion(e.target.value)}
-              placeholder="Descripción del producto"
-              rows={3}
-              className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-vender-gold focus:outline-none resize-none"
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-bold text-gray-700 mb-1">Precio *</label>
-              <input
-                type="number"
-                value={precio}
-                onChange={(e) => setPrecio(e.target.value)}
-                placeholder="0.00"
-                step="0.01"
-                min="0"
-                className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-vender-gold focus:outline-none"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-bold text-gray-700 mb-1">Stock</label>
-              <input
-                type="number"
-                value={stock}
-                onChange={(e) => setStock(e.target.value)}
-                min="0"
-                className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-vender-gold focus:outline-none"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-sm font-bold text-gray-700 mb-1">Categoría</label>
-            <select
-              value={categoriaId}
-              onChange={(e) => setCategoriaId(e.target.value)}
-              className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-vender-gold focus:outline-none"
-            >
-              <option value="">Sin categoría</option>
-              {categorias.map((cat) => (
-                <option key={cat.id} value={cat.id}>{cat.name}</option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-sm font-bold text-gray-700 mb-1">Imagen</label>
-            <input
-              type="file"
-              accept="image/*"
-              onChange={(e) => setImagenFile(e.target.files?.[0] || null)}
-              className="w-full px-4 py-3 rounded-xl border border-gray-200"
-            />
-          </div>
-
-          <div className="flex gap-2">
-            <button
-              onClick={crearNuevoProducto}
-              disabled={creando || !nombreProducto.trim() || !precio}
-              className="flex-1 bg-vender-gold text-vender-blue font-bold py-2 rounded-xl disabled:opacity-50"
-            >
-              {subiendoImagen ? 'Subiendo imagen...' : creando ? 'Creando...' : 'Crear Producto'}
-            </button>
-            <button
-              onClick={() => {
-                setMostrarFormulario(false);
-                setNombreProducto('');
-                setDescripcion('');
-                setPrecio('');
-                setStock('1');
-                setCategoriaId('');
-                setImagenFile(null);
-              }}
-              className="px-4 py-2 border-2 border-gray-200 rounded-xl text-gray-600 font-bold hover:bg-gray-100"
-            >
-              Cancelar
-            </button>
-          </div>
-        </div>
-      )}
-
-      {productos.length === 0 && !mostrarFormulario && (
-        <div className="text-center py-12 bg-gray-50 rounded-xl">
-          <span className="text-4xl mb-2 block">📦</span>
-          <p className="text-gray-500 font-medium">No tienes productos creados</p>
-          <p className="text-sm text-gray-400 mt-1">Agrega tu primer producto para empezar a vender</p>
-        </div>
-      )}
-
-      {productos.length > 0 && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {productos.map((prod) => (
-            <div key={prod.id} className="flex gap-4 p-4 bg-gray-50 rounded-xl">
-              <div className="w-20 h-20 rounded-lg bg-gray-200 overflow-hidden flex-shrink-0">
-                {prod.image_url ? (
-                  <img src={prod.image_url} alt={prod.name} className="w-full h-full object-cover" />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center text-gray-400 text-2xl">📦</div>
-                )}
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="font-bold text-gray-800 truncate">{prod.name}</p>
-                <p className="text-sm text-gray-500">Stock: {prod.stock}</p>
-                <p className="text-vender-gold font-bold">${prod.price.toFixed(2)}</p>
               </div>
             </div>
           ))}
