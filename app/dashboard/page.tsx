@@ -11,6 +11,7 @@ import { MiTienda } from "@/components/tienda/MiTienda";
 import { MisProductos } from "@/components/productos/MisProductos";
 import { MisCampanas } from "@/components/campanas/MisCampanas";
 import { StickyBannerFooter } from "@/components/campanas/StickyBannerFooter";
+import { useHistorias } from "@/contexts/HistoriasContext";
 
 import { obtenerMiTienda, Store } from "@/lib/supabase/tienda";
 
@@ -23,6 +24,7 @@ export default function DashboardPage() {
   const [subiendoFoto, setSubiendoFoto] = useState(false);
   const [nombreUsuario, setNombreUsuario] = useState<string>("Nombre Apellido");
   const [tienda, setTienda] = useState<Store | null>(null);
+  const { visorAbierto } = useHistorias();
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -87,7 +89,7 @@ export default function DashboardPage() {
 
   // Mostrar vista Mi Tienda
   if (activeView === "mi-tienda") {
-    return <MiTienda onBack={() => setActiveView("feed")} />;
+    return <MiTienda onBack={() => setActiveView("feed")} onStoreUpdate={(storeData) => setTienda(prev => prev ? { ...prev, ...storeData } : null)} />;
   }
 
   // Mostrar vista Productos
@@ -284,8 +286,8 @@ export default function DashboardPage() {
           </div>
         </section>
 
-        {/* STICKY BANNER FOOTER - Dinámico con campañas activas */}
-        <StickyBannerFooter />
+        {/* STICKY BANNER FOOTER - Solo en feed y cuando el visor de historias está cerrado */}
+        {!visorAbierto && <StickyBannerFooter />}
       </main>
   );
 }

@@ -6,72 +6,69 @@ import { Historia } from "@/contexts/HistoriasContext";
 interface VisorHistoriasProps {
   historias: Historia[];
   indiceInicial: number;
+  esMia: boolean;
   onClose: () => void;
   onVista: (id: string) => void;
+  onEliminar: (id: string) => Promise<void>;
 }
 
-export function VisorHistorias({ historias, indiceInicial, onClose, onVista }: VisorHistoriasProps) {
+export function VisorHistorias({ historias, indiceInicial, esMia, onClose, onVista, onEliminar }: VisorHistoriasProps) {
   const [indiceActual, setIndiceActual] = useState(indiceInicial);
   const [progreso, setProgreso] = useState(0);
-  const [mounted, setMounted] = useState(false);
-
   const historiaActual = historias[indiceActual];
   const duracion = historiaActual?.tipo === "publicidad" ? 10000 : 5000;
 
+  // Cerrar con ESC
   useEffect(() => {
-    setMounted(true);
-  }, []);
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [onClose]);
 
+  // Progreso y timer
   useEffect(() => {
-    if (!mounted || !historiaActual) return;
+    if (!historiaActual) return;
 
+    // Marcar como vista si no lo está
     if (!historiaActual.vista) {
       onVista(historiaActual.id);
     }
 
+    setProgreso(0);
+
     const timer = setInterval(() => {
-      setProgreso(prev => {
-        if (prev >= 100) {
-          return prev + 2;
-        }
-        return prev + 2;
-      });
+      setProgreso(prev => prev + 2);
     }, duracion / 50);
 
     return () => clearInterval(timer);
-  }, [indiceActual, mounted]);
+  }, [indiceActual, historiaActual, duracion, onVista]);
 
+  // Avanzar cuando progreso llega a 100
   useEffect(() => {
-    if (progreso >= 100) {
-      siguienteHistoria();
-    }
-  }, [progreso]);
+    if (progreso < 100) return;
 
-  const siguienteHistoria = () => {
     setProgreso(0);
     if (indiceActual < historias.length - 1) {
       setIndiceActual(prev => prev + 1);
     } else {
       onClose();
     }
-  };
-
-  const anteriorHistoria = () => {
-    setProgreso(0);
-    if (indiceActual > 0) {
-      setIndiceActual(prev => prev - 1);
-    }
-  };
+  }, [progreso, indiceActual, historias.length, onClose]);
 
   const handleClick = (e: React.MouseEvent) => {
     const rect = e.currentTarget.getBoundingClientRect();
     const x = e.clientX - rect.left;
     const mitad = rect.width / 2;
 
-    if (x < mitad) {
-      anteriorHistoria();
-    } else {
-      siguienteHistoria();
+    setProgreso(0);
+    if (x < mitad && indiceActual > 0) {
+      setIndiceActual(prev => prev - 1);
+    } else if (x >= mitad && indiceActual < historias.length - 1) {
+      setIndiceActual(prev => prev + 1);
+    } else if (x >= mitad) {
+      onClose();
     }
   };
 
@@ -124,19 +121,42 @@ export function VisorHistorias({ historias, indiceInicial, onClose, onVista }: V
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
             </svg>
           </button>
+          
+          {/* Botón eliminar para mis historias */}
+          {esMia && (
+            <button
+              onClick={async () => {
+                if (confirm('¿Eliminar esta historia?')) {
+                  try {
+                    await onEliminar(historiaActual.id);
+                    onClose();
+                  } catch (error) {
+                    console.error('Error al eliminar historia:', error);
+                    alert('No se pudo eliminar la historia. Intenta de nuevo.');
+                  }
+                }
+              }}
+              className="text-white p-1 hover:bg-red-500/20 rounded-full transition-colors ml-2"
+              title="Eliminar historia"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              </svg>
+            </button>
+          )}
         </div>
       </div>
 
       {/* Contenido de la historia */}
       <div
-        className="flex-1 flex items-center justify-center cursor-pointer"
+        className="flex-1 flex items-center justify-center cursor-pointer overflow-hidden"
         onClick={handleClick}
       >
         {historiaActual.imagenUrl ? (
           <img
             src={historiaActual.imagenUrl}
             alt={historiaActual.nombre}
-            className="w-full h-full object-contain"
+            className="w-full h-full object-cover sm:object-contain sm:max-w-md sm:max-h-[80vh] mx-auto"
           />
         ) : (
           <div className="w-full h-full bg-gradient-to-b from-vender-blue to-vender-dark flex flex-col items-center justify-center p-8 text-center">

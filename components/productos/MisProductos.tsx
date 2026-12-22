@@ -19,6 +19,7 @@ interface Categoria {
   id: string;
   name: string;
   slug: string;
+  image_url: string | null;
   productos_count?: number;
 }
 
@@ -368,7 +369,11 @@ export function MisProductos({ onBack }: { onBack: () => void }) {
                   : "bg-gray-100 text-gray-500 hover:bg-gray-200"
               }`}
             >
-              <span>🏷️</span>
+              {cat.image_url ? (
+                <img src={cat.image_url} alt={cat.name} className="w-5 h-5 rounded object-cover" />
+              ) : (
+                <span>🏷️</span>
+              )}
               <span>{cat.name}</span>
               <span className="bg-white/20 px-2 py-0.5 rounded-full text-xs">
                 {cat.productos_count || 0}
@@ -393,8 +398,12 @@ export function MisProductos({ onBack }: { onBack: () => void }) {
                 onClick={() => setCategoriaSeleccionada(cat.id)}
                 className="bg-white rounded-2xl border border-gray-200 p-6 hover:shadow-lg hover:border-vender-gold transition-all group"
               >
-                <div className="aspect-square rounded-xl bg-gray-100 mb-4 flex items-center justify-center group-hover:bg-vender-gold/10 transition-colors">
-                  <span className="text-5xl opacity-40">🏷️</span>
+                <div className="aspect-square rounded-xl bg-gray-100 mb-4 flex items-center justify-center group-hover:bg-vender-gold/10 transition-colors overflow-hidden">
+                  {cat.image_url ? (
+                    <img src={cat.image_url} alt={cat.name} className="w-full h-full object-cover" />
+                  ) : (
+                    <span className="text-5xl opacity-40">🏷️</span>
+                  )}
                 </div>
                 <h3 className="font-bold text-vender-blue text-left">{cat.name}</h3>
                 <p className="text-sm text-gray-500 text-left">{cat.productos_count || 0} productos</p>
@@ -422,12 +431,15 @@ export function MisProductos({ onBack }: { onBack: () => void }) {
               </div>
 
               {/* Botón crear producto */}
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2">
                 <button
                   onClick={abrirModalNuevo}
-                  className="bg-vender-gold hover:bg-[#b8962e] text-vender-blue font-bold py-2 px-4 rounded-xl text-sm transition-colors"
+                  className="w-10 h-10 bg-vender-gold hover:bg-[#b8962e] text-vender-blue rounded-xl flex items-center justify-center transition-colors flex-shrink-0"
+                  title="Crear producto"
                 >
-                  + Crear Producto
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                  </svg>
                 </button>
 
                 {/* Menú Dropdown */}
@@ -435,20 +447,15 @@ export function MisProductos({ onBack }: { onBack: () => void }) {
                   <button
                     onClick={() => setMenuAbierto(!menuAbierto)}
                     disabled={subiendo}
-                    className="text-vender-blue font-bold py-2 px-3 text-sm transition-colors flex items-center gap-1 hover:text-vender-gold disabled:opacity-50"
+                    className="w-10 h-10 text-vender-blue hover:bg-gray-100 rounded-xl flex items-center justify-center transition-colors flex-shrink-0 disabled:opacity-50"
+                    title="Más acciones"
                   >
                     {subiendo ? (
-                      <>
-                        <div className="w-4 h-4 border-2 border-vender-blue border-t-transparent rounded-full animate-spin" />
-                        <span>Subiendo...</span>
-                      </>
+                      <div className="w-5 h-5 border-2 border-vender-blue border-t-transparent rounded-full animate-spin" />
                     ) : (
-                      <>
-                        <span>Acciones</span>
-                        <svg className={`w-4 h-4 transition-transform ${menuAbierto ? "rotate-180" : ""}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                        </svg>
-                      </>
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" />
+                      </svg>
                     )}
                   </button>
 
@@ -494,10 +501,12 @@ export function MisProductos({ onBack }: { onBack: () => void }) {
                 
                 <button
                   onClick={abrirModalNuevo}
-                  className="bg-vender-gold hover:bg-[#b8962e] text-vender-blue font-bold py-3 px-6 rounded-xl transition-colors inline-flex items-center gap-2 justify-center"
+                  className="w-10 h-10 bg-vender-gold hover:bg-[#b8962e] text-vender-blue rounded-xl flex items-center justify-center transition-colors"
+                  title="Crear producto"
                 >
-                  <span>+</span>
-                  <span>Crear Producto</span>
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                  </svg>
                 </button>
               </div>
             ) : (

@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { getUser } from "@/lib/supabase/auth";
 import { obtenerMiTienda, actualizarTienda, subirLogoTienda, Store } from "@/lib/supabase/tienda";
-import { obtenerCategorias, crearCategoria, Categoria as CategoriaDB } from "@/lib/supabase/productos";
+import { obtenerCategorias, crearCategoria, actualizarCategoria, eliminarCategoria, subirImagenCategoria, Categoria as CategoriaDB } from "@/lib/supabase/productos";
 import { obtenerBanners, crearBanner, subirImagenBanner, eliminarBanner, Banner as BannerDB } from "@/lib/supabase/banners";
 
 type Tab = "general" | "banners" | "redes" | "categorias";
@@ -12,7 +12,7 @@ type Tab = "general" | "banners" | "redes" | "categorias";
 type Categoria = CategoriaDB;
 type Banner = BannerDB;
 
-export function MiTienda({ onBack }: { onBack: () => void }) {
+export function MiTienda({ onBack, onStoreUpdate }: { onBack: () => void; onStoreUpdate?: (store: Partial<Store>) => void }) {
   const [activeTab, setActiveTab] = useState<Tab>("general");
   const [loading, setLoading] = useState(true);
   const [storeId, setStoreId] = useState<string | null>(null);
@@ -111,10 +111,11 @@ export function MiTienda({ onBack }: { onBack: () => void }) {
                 setStore={setStore}
                 storeId={storeId}
                 onSave={cargarDatos}
+                onStoreUpdate={onStoreUpdate}
               />
             )}
             {activeTab === "banners" && <BannersTab storeId={storeId} categorias={categorias} />}
-            {activeTab === "redes" && <RedesTab store={store} setStore={setStore} storeId={storeId} />}
+            {activeTab === "redes" && <RedesTab store={store} setStore={setStore} storeId={storeId} onStoreUpdate={onStoreUpdate} />}
             {activeTab === "categorias" && <CategoriasTab categorias={categorias} setCategorias={setCategorias} storeId={storeId} />}
           </div>
         )}
@@ -123,11 +124,12 @@ export function MiTienda({ onBack }: { onBack: () => void }) {
   );
 }
 
-function GeneralTab({ store, setStore, storeId, onSave }: { 
+function GeneralTab({ store, setStore, storeId, onSave, onStoreUpdate }: { 
   store: Partial<Store>; 
   setStore: (s: Partial<Store>) => void;
   storeId: string | null;
   onSave: () => void;
+  onStoreUpdate?: (store: Partial<Store>) => void;
 }) {
   const [saving, setSaving] = useState(false);
   const [subiendoLogo, setSubiendoLogo] = useState(false);
@@ -170,6 +172,7 @@ function GeneralTab({ store, setStore, storeId, onSave }: {
     
     if (exito) {
       alert('Cambios guardados exitosamente');
+      onStoreUpdate?.(store);
       onSave();
     } else {
       alert('Error al guardar');
@@ -346,9 +349,12 @@ function BannersTab({ storeId, categorias }: { storeId: string | null; categoria
         <h2 className="text-lg font-bold text-vender-blue">Banners Promocionales</h2>
         <button
           onClick={() => setMostrarFormulario(true)}
-          className="bg-vender-gold hover:bg-[#b8962e] text-vender-blue font-bold py-2 px-4 rounded-xl text-sm transition-colors"
+          className="w-10 h-10 bg-vender-gold hover:bg-[#b8962e] text-vender-blue rounded-xl flex items-center justify-center transition-colors"
+          title="Nuevo banner"
         >
-          + Crear Banner
+          <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+          </svg>
         </button>
       </div>
 
@@ -498,7 +504,7 @@ function BannersTab({ storeId, categorias }: { storeId: string | null; categoria
   );
 }
 
-function RedesTab({ store, setStore, storeId }: { store: Partial<Store>; setStore: (s: Partial<Store>) => void; storeId: string | null }) {
+function RedesTab({ store, setStore, storeId, onStoreUpdate }: { store: Partial<Store>; setStore: (s: Partial<Store>) => void; storeId: string | null; onStoreUpdate?: (store: Partial<Store>) => void }) {
   const [saving, setSaving] = useState(false);
 
   const handleSave = async () => {
@@ -514,6 +520,7 @@ function RedesTab({ store, setStore, storeId }: { store: Partial<Store>; setStor
     
     if (exito) {
       alert('Redes sociales guardadas exitosamente');
+      onStoreUpdate?.(store);
     } else {
       alert('Error al guardar');
     }
@@ -596,22 +603,114 @@ function CategoriasTab({ categorias, setCategorias, storeId }: {
 }) {
   const [mostrarFormulario, setMostrarFormulario] = useState(false);
   const [nombreCategoria, setNombreCategoria] = useState('');
+  const [imagenCategoria, setImagenCategoria] = useState<File | null>(null);
+  const [previewImagen, setPreviewImagen] = useState('');
   const [creando, setCreando] = useState(false);
+  const [editandoId, setEditandoId] = useState<string | null>(null);
+  const [nombreEditado, setNombreEditado] = useState('');
+  const [imagenEditada, setImagenEditada] = useState<File | null>(null);
+  const [previewEditado, setPreviewEditado] = useState('');
+  const [actualizando, setActualizando] = useState(false);
   
+  const handleImagenChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setImagenCategoria(file);
+    const reader = new FileReader();
+    reader.onload = (ev) => setPreviewImagen(ev.target?.result as string);
+    reader.readAsDataURL(file);
+  };
+
+  const handleImagenEditChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setImagenEditada(file);
+    const reader = new FileReader();
+    reader.onload = (ev) => setPreviewEditado(ev.target?.result as string);
+    reader.readAsDataURL(file);
+  };
+
   const crearNuevaCategoria = async () => {
     if (!storeId || !nombreCategoria.trim()) return;
     
     setCreando(true);
-    const nuevaCategoria = await crearCategoria(storeId, nombreCategoria);
+    let imageUrl: string | undefined;
+    
+    if (imagenCategoria) {
+      imageUrl = await subirImagenCategoria(imagenCategoria, storeId) || undefined;
+    }
+    
+    const nuevaCategoria = await crearCategoria(storeId, nombreCategoria, imageUrl);
     
     if (nuevaCategoria) {
       setCategorias([...categorias, { ...nuevaCategoria, productos_count: 0 }]);
       setNombreCategoria('');
+      setImagenCategoria(null);
+      setPreviewImagen('');
       setMostrarFormulario(false);
     } else {
       alert('Error al crear la categoría');
     }
     setCreando(false);
+  };
+
+  const iniciarEdicion = (cat: Categoria) => {
+    setEditandoId(cat.id);
+    setNombreEditado(cat.name);
+    setPreviewEditado(cat.image_url || '');
+  };
+
+  const cancelarEdicion = () => {
+    setEditandoId(null);
+    setNombreEditado('');
+    setImagenEditada(null);
+    setPreviewEditado('');
+  };
+
+  const guardarEdicion = async (categoriaId: string) => {
+    if (!nombreEditado.trim()) return;
+    setActualizando(true);
+    
+    let imageUrl: string | null | undefined = undefined;
+    
+    if (imagenEditada) {
+      imageUrl = await subirImagenCategoria(imagenEditada, storeId!) || null;
+    }
+    
+    const exito = await actualizarCategoria(categoriaId, { 
+      nombre: nombreEditado,
+      image_url: imageUrl
+    });
+    setActualizando(false);
+    
+    if (exito) {
+      setCategorias(categorias.map(c => {
+        if (c.id === categoriaId) {
+          return { 
+            ...c, 
+            name: nombreEditado.trim().toLowerCase().replace(/\b\w/g, x => x.toUpperCase()),
+            image_url: imagenEditada ? (imageUrl ?? null) : c.image_url
+          };
+        }
+        return c;
+      }));
+      setEditandoId(null);
+      setNombreEditado('');
+      setImagenEditada(null);
+      setPreviewEditado('');
+    } else {
+      alert('Error al actualizar la categoría');
+    }
+  };
+
+  const handleEliminar = async (categoriaId: string) => {
+    if (!confirm('¿Eliminar esta categoría?')) return;
+    const exito = await eliminarCategoria(categoriaId);
+    if (exito) {
+      setCategorias(categorias.filter(c => c.id !== categoriaId));
+    } else {
+      alert('Error al eliminar la categoría');
+    }
   };
   
   return (
@@ -620,37 +719,51 @@ function CategoriasTab({ categorias, setCategorias, storeId }: {
         <h2 className="text-lg font-bold text-vender-blue">Categorías</h2>
         <button 
           onClick={() => setMostrarFormulario(true)}
-          className="bg-vender-gold hover:bg-[#b8962e] text-vender-blue font-bold py-2 px-4 rounded-xl text-sm transition-colors"
+          className="w-10 h-10 bg-vender-gold hover:bg-[#b8962e] text-vender-blue rounded-xl flex items-center justify-center transition-colors"
+          title="Nueva categoría"
         >
-          + Nueva
+          <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+          </svg>
         </button>
       </div>
 
       {mostrarFormulario && (
-        <div className="bg-gray-50 rounded-xl p-6 space-y-4">
-          <h3 className="font-bold text-gray-800">Nueva Categoría</h3>
+        <div className="bg-gray-50 rounded-xl p-4 space-y-3">
           <input
             type="text"
             value={nombreCategoria}
             onChange={(e) => setNombreCategoria(e.target.value)}
-            placeholder="Nombre de la categoría"
-            className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-vender-gold focus:outline-none"
+            placeholder="Nombre de la categoría (ej: Juguetes)"
+            className="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:border-vender-gold focus:outline-none"
             maxLength={50}
+            autoFocus
           />
+          
+          <div className="flex items-center gap-3">
+            <label className="cursor-pointer flex items-center gap-2 text-sm text-gray-600 hover:text-vender-blue">
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              </svg>
+              <span>{previewImagen ? 'Cambiar' : 'Imagen (opcional)'}</span>
+              <input type="file" accept="image/*" className="hidden" onChange={handleImagenChange} />
+            </label>
+            {previewImagen && (
+              <img src={previewImagen} alt="Preview" className="w-10 h-10 rounded-lg object-cover" />
+            )}
+          </div>
+          
           <div className="flex gap-2">
             <button
               onClick={crearNuevaCategoria}
               disabled={creando || !nombreCategoria.trim()}
-              className="flex-1 bg-vender-gold text-vender-blue font-bold py-2 rounded-xl disabled:opacity-50"
+              className="flex-1 bg-vender-gold text-vender-blue font-bold py-2 rounded-xl disabled:opacity-50 text-sm"
             >
-              {creando ? 'Creando...' : 'Crear Categoría'}
+              {creando ? 'Creando...' : 'Crear'}
             </button>
             <button
-              onClick={() => {
-                setMostrarFormulario(false);
-                setNombreCategoria('');
-              }}
-              className="px-4 py-2 border-2 border-gray-200 rounded-xl text-gray-600 font-bold hover:bg-gray-100"
+              onClick={() => { setMostrarFormulario(false); setNombreCategoria(''); setImagenCategoria(null); setPreviewImagen(''); }}
+              className="px-4 py-2 border-2 border-gray-200 rounded-xl text-gray-600 font-bold hover:bg-gray-100 text-sm"
             >
               Cancelar
             </button>
@@ -667,16 +780,64 @@ function CategoriasTab({ categorias, setCategorias, storeId }: {
       )}
 
       {categorias.length > 0 && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div className="space-y-2">
           {categorias.map((cat) => (
-            <div key={cat.id} className="flex items-center justify-between p-4 bg-gray-50 rounded-xl">
-              <div className="flex items-center gap-3">
-                <span className="text-2xl">🏷️</span>
-                <div>
-                  <p className="font-bold text-gray-800">{cat.name}</p>
-                  <p className="text-xs text-gray-500">{cat.productos_count || 0} productos</p>
-                </div>
-              </div>
+            <div key={cat.id} className="flex items-center gap-3 p-3 bg-gray-50 rounded-xl">
+              {cat.image_url ? (
+                <img src={cat.image_url} alt={cat.name} className="w-10 h-10 rounded-lg object-cover flex-shrink-0" />
+              ) : (
+                <span className="text-xl flex-shrink-0">🏷️</span>
+              )}
+              
+              {editandoId === cat.id ? (
+                <>
+                  <input
+                    type="text"
+                    value={nombreEditado}
+                    onChange={(e) => setNombreEditado(e.target.value)}
+                    className="flex-1 px-3 py-1.5 rounded-lg border border-gray-200 focus:border-vender-gold focus:outline-none text-sm"
+                    autoFocus
+                  />
+                  <label className="p-1.5 bg-gray-200 rounded-lg hover:bg-gray-300 cursor-pointer" title="Cambiar imagen">
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                    <input type="file" accept="image/*" className="hidden" onChange={handleImagenEditChange} />
+                  </label>
+                  <button
+                    onClick={() => guardarEdicion(cat.id)}
+                    disabled={actualizando}
+                    className="p-1.5 bg-green-500 text-white rounded-lg hover:bg-green-600 disabled:opacity-50"
+                    title="Guardar"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                    </svg>
+                  </button>
+                  <button onClick={cancelarEdicion} className="p-1.5 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400" title="Cancelar">
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                  </button>
+                </>
+              ) : (
+                <>
+                  <div className="flex-1">
+                    <p className="font-bold text-gray-800 text-sm">{cat.name}</p>
+                    <p className="text-xs text-gray-500">{cat.productos_count || 0} productos</p>
+                  </div>
+                  <button onClick={() => iniciarEdicion(cat)} className="p-1.5 text-gray-500 hover:text-vender-blue hover:bg-gray-100 rounded-lg" title="Editar">
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                    </svg>
+                  </button>
+                  <button onClick={() => handleEliminar(cat.id)} className="p-1.5 text-gray-500 hover:text-red-500 hover:bg-gray-100 rounded-lg" title="Eliminar">
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                  </button>
+                </>
+              )}
             </div>
           ))}
         </div>

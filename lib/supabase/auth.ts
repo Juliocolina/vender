@@ -44,7 +44,8 @@ export async function getUser() {
   const { data: { user }, error } = await supabase.auth.getUser()
   
   if (error) {
-    console.error('Error getting user:', error)
+    // AuthSessionMissingError es esperado cuando no hay sesión activa
+    // No es un error, simplemente significa que el usuario no está autenticado
     return null
   }
 
@@ -58,7 +59,7 @@ export async function getSession() {
   const { data: { session }, error } = await supabase.auth.getSession()
   
   if (error) {
-    console.error('Error getting session:', error)
+    // No loggear error, simplemente retornar null
     return null
   }
 

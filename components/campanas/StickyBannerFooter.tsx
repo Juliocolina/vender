@@ -48,7 +48,7 @@ export function StickyBannerFooter() {
   // Sin campañas activas - mostrar banner por defecto
   if (campanasActivas.length === 0) {
     return (
-      <div className="fixed bottom-0 left-0 md:left-56 lg:left-64 right-0 bg-[#1e293b] p-3 shadow-[0_-4px_10px_rgba(0,0,0,0.2)] z-50 flex items-center justify-between border-t border-gray-600">
+      <div className="fixed bottom-0 left-0 md:left-56 lg:left-64 right-0 bg-[#1e293b] p-3 shadow-[0_-4px_10px_rgba(0,0,0,0.2)] z-40 flex items-center justify-between border-t border-gray-600">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 bg-gray-600 rounded-full flex items-center justify-center font-bold text-white text-[10px]">
             V
@@ -80,7 +80,7 @@ export function StickyBannerFooter() {
   };
 
   return (
-    <div className="fixed bottom-0 left-0 md:left-56 lg:left-64 right-0 bg-[#1e293b] shadow-[0_-4px_10px_rgba(0,0,0,0.2)] z-50 border-t border-gray-600">
+    <div className="fixed bottom-0 left-0 md:left-56 lg:left-64 right-0 bg-[#1e293b] shadow-[0_-4px_10px_rgba(0,0,0,0.2)] z-40 border-t border-gray-600">
       {/* Barra de progreso */}
       {campanasActivas.length > 1 && (
         <div className="h-0.5 bg-gray-700">

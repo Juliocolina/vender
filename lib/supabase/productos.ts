@@ -22,6 +22,7 @@ export interface Categoria {
   name: string
   slug: string
   position: number
+  image_url: string | null
   created_at: string
   productos_count?: number
 }
@@ -234,19 +235,46 @@ export async function subirImagenProducto(file: File, storeId: string): Promise<
   return data.publicUrl
 }
 
-// Crear categoría
-export async function crearCategoria(storeId: string, nombre: string): Promise<Categoria | null> {
+// Normalizar nombre de categoría (Primera letra mayúscula)
+function normalizarNombre(nombre: string): string {
+  return nombre.trim().toLowerCase().replace(/\b\w/g, c => c.toUpperCase())
+}
+
+// Subir imagen de categoría
+export async function subirImagenCategoria(file: File, storeId: string): Promise<string | null> {
   const supabase = createBrowserClient()
   
-  const slug = nombre.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '')
+  const fileExt = file.name.split('.').pop()
+  const fileName = `${storeId}/categories/${Date.now()}.${fileExt}`
+  
+  const { error: uploadError } = await supabase.storage
+    .from('products')
+    .upload(fileName, file, { upsert: true })
+  
+  if (uploadError) {
+    console.error('Error subiendo imagen:', uploadError)
+    return null
+  }
+  
+  const { data } = supabase.storage.from('products').getPublicUrl(fileName)
+  
+  return data.publicUrl
+}
+
+// Crear categoría
+export async function crearCategoria(storeId: string, nombre: string, imageUrl?: string): Promise<Categoria | null> {
+  const supabase = createBrowserClient()
+  const nombreNormalizado = normalizarNombre(nombre)
+  const slug = nombreNormalizado.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '')
   
   const { data, error } = await supabase
     .from('categories')
     .insert([{
       store_id: storeId,
-      name: nombre,
+      name: nombreNormalizado,
       slug: slug,
-      position: 0
+      position: 0,
+      image_url: imageUrl || null
     }])
     .select()
     .single()
@@ -257,4 +285,50 @@ export async function crearCategoria(storeId: string, nombre: string): Promise<C
   }
   
   return data
+}
+
+// Actualizar categoría
+export async function actualizarCategoria(categoriaId: string, datos: { nombre?: string; image_url?: string | null }): Promise<boolean> {
+  const supabase = createBrowserClient()
+  
+  const updateData: Record<string, unknown> = {}
+  
+  if (datos.nombre) {
+    const nombreNormalizado = normalizarNombre(datos.nombre)
+    updateData.name = nombreNormalizado
+    updateData.slug = nombreNormalizado.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '')
+  }
+  
+  if (datos.image_url !== undefined) {
+    updateData.image_url = datos.image_url
+  }
+  
+  const { error } = await supabase
+    .from('categories')
+    .update(updateData)
+    .eq('id', categoriaId)
+  
+  if (error) {
+    console.error('Error actualizando categoría:', error)
+    return false
+  }
+  
+  return true
+}
+
+// Eliminar categoría
+export async function eliminarCategoria(categoriaId: string): Promise<boolean> {
+  const supabase = createBrowserClient()
+  
+  const { error } = await supabase
+    .from('categories')
+    .delete()
+    .eq('id', categoriaId)
+  
+  if (error) {
+    console.error('Error eliminando categoría:', error)
+    return false
+  }
+  
+  return true
 }

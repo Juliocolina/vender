@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useState, ReactNode, useEffect } from "react";
+import { createContext, useContext, useState, ReactNode, useEffect, useRef } from "react";
 import { getUser } from "@/lib/supabase/auth";
 import { obtenerTiendaUsuario } from "@/lib/supabase/productos";
 import {
@@ -27,10 +27,12 @@ interface HistoriasContextType {
   historias: Historia[];
   misHistorias: Historia[];
   loading: boolean;
+  visorAbierto: boolean;
   agregarHistoria: (file: File) => Promise<void>;
   marcarVista: (id: string) => void;
-  eliminarHistoria: (id: string) => void;
+  eliminarHistoria: (id: string) => Promise<void>;
   recargarHistorias: () => Promise<void>;
+  setVisorAbierto: (valor: boolean) => void;
 }
 
 const HistoriasContext = createContext<HistoriasContextType | undefined>(undefined);
@@ -40,8 +42,22 @@ export function HistoriasProvider({ children }: { children: ReactNode }) {
   const [misHistorias, setMisHistorias] = useState<Historia[]>([]);
   const [historiasTiendas, setHistoriasTiendas] = useState<Historia[]>([]);
   const [historiasPublicitarias, setHistoriasPublicitarias] = useState<Historia[]>([]);
-  const [vistas, setVistas] = useState<Set<string>>(new Set());
+  // Estado de vistas persiste en localStorage para que al recargar no se pierda
+  const [vistas, setVistas] = useState<Set<string>>(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const saved = localStorage.getItem('historias_vistas');
+        return saved ? new Set(JSON.parse(saved)) : new Set();
+      } catch (error) {
+        console.error('Error al cargar historias vistas de localStorage:', error);
+        return new Set();
+      }
+    }
+    return new Set();
+  });
   const [loading, setLoading] = useState(true);
+  const [visorAbierto, setVisorAbierto] = useState(false);
+  const creandoHistoriaRef = useRef(false);
 
   useEffect(() => {
     cargarDatos();
@@ -65,6 +81,13 @@ export function HistoriasProvider({ children }: { children: ReactNode }) {
     setLoading(false);
   };
 
+  // Guardar vistas en localStorage cuando cambien
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('historias_vistas', JSON.stringify([...vistas]));
+    }
+  }, [vistas]);
+
   const recargarHistorias = async (sid?: string) => {
     const tiendaId = sid || storeId;
     if (!tiendaId) return;
@@ -78,7 +101,7 @@ export function HistoriasProvider({ children }: { children: ReactNode }) {
       storeId: h.store_id || undefined,
       vistas: h.views,
       timestamp: new Date(h.created_at).getTime(),
-      vista: true
+      vista: true // Mis historias siempre se ven como vistas
     }));
     setMisHistorias(misHistoriasConvertidas);
 
@@ -91,7 +114,8 @@ export function HistoriasProvider({ children }: { children: ReactNode }) {
       storeId: h.store_id || undefined,
       vistas: h.views,
       timestamp: new Date(h.created_at).getTime(),
-      vista: false
+      // Usar el Set de vistas para determinar si ya fue vista
+      vista: vistas.has(h.id)
     }));
     setHistoriasTiendas(historiasTiendasConvertidas);
 
@@ -103,6 +127,17 @@ export function HistoriasProvider({ children }: { children: ReactNode }) {
   const agregarHistoria = async (file: File): Promise<void> => {
     if (!storeId) {
       alert("No tienes una tienda configurada");
+      return;
+    }
+
+    // Guard con useRef para bloquear sincrónicamente
+    if (creandoHistoriaRef.current) return;
+    creandoHistoriaRef.current = true;
+
+    // Validar máximo 5 historias
+    if (misHistorias.length >= 5) {
+      alert("⚠️ Máximo 5 historias permitidas en el plan gratis");
+      creandoHistoriaRef.current = false;
       return;
     }
 
@@ -120,6 +155,9 @@ export function HistoriasProvider({ children }: { children: ReactNode }) {
     } catch (error) {
       console.error("Error creando historia:", error);
       alert("Error al crear la historia");
+    } finally {
+      // SIEMPRE liberar el guard, incluso si hay error
+      creandoHistoriaRef.current = false;
     }
   };
 
@@ -127,10 +165,14 @@ export function HistoriasProvider({ children }: { children: ReactNode }) {
     setVistas(prev => new Set([...prev, id]));
   };
 
-  const eliminarHistoria = async (id: string) => {
+  const eliminarHistoria = async (id: string): Promise<void> => {
     const exito = await eliminarHistoriaDB(id);
     if (exito) {
       setMisHistorias(prev => prev.filter(h => h.id !== id));
+      // Re-sincronizar desde BD para asegurar consistencia
+      await recargarHistorias();
+    } else {
+      throw new Error('No se pudo eliminar la historia en la base de datos');
     }
   };
 
@@ -140,10 +182,12 @@ export function HistoriasProvider({ children }: { children: ReactNode }) {
         historias,
         misHistorias,
         loading,
+        visorAbierto,
         agregarHistoria,
         marcarVista,
         eliminarHistoria,
-        recargarHistorias: () => recargarHistorias()
+        recargarHistorias: () => recargarHistorias(),
+        setVisorAbierto
       }}
     >
       {children}

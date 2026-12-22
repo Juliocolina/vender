@@ -5,10 +5,10 @@ import { useHistorias, Historia } from "@/contexts/HistoriasContext";
 import { VisorHistorias } from "./VisorHistorias";
 
 export function Historias() {
-  const { historias, misHistorias, agregarHistoria, marcarVista, loading } = useHistorias();
+  const { historias, misHistorias, agregarHistoria, marcarVista, eliminarHistoria, loading, visorAbierto, setVisorAbierto } = useHistorias();
   const scrollRef = useRef<HTMLDivElement>(null);
-  const [mostrarVisor, setMostrarVisor] = useState(false);
   const [indiceVisor, setIndiceVisor] = useState(0);
+  const [esHistoriaMia, setEsHistoriaMia] = useState(false);
   const archivoRef = useRef<HTMLInputElement>(null);
   const [subiendo, setSubiendo] = useState(false);
 
@@ -24,27 +24,41 @@ export function Historias() {
 
   const handleSubirHistoria = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      setSubiendo(true);
+    if (!file || subiendo) return;
+    
+    // Limpiar el input para evitar re-subir
+    e.target.value = '';
+    
+    setSubiendo(true);
+    try {
       await agregarHistoria(file);
+    } finally {
       setSubiendo(false);
     }
   };
 
-  const abrirHistoria = (indice: number) => {
-    setIndiceVisor(indice);
-    setMostrarVisor(true);
+  // Encontrar el índice real en historiasOrdenadas basado en el ID
+  const abrirHistoria = (historiaId: string, esMia: boolean = false) => {
+    const indiceReal = historiasOrdenadas.findIndex(h => h.id === historiaId);
+    if (indiceReal === -1) return;
+    
+    setIndiceVisor(indiceReal);
+    setEsHistoriaMia(esMia);
+    setVisorAbierto(true);
   };
 
-  // Mi historia es la última de misHistorias (si hay)
-  const miHistoria = misHistorias.length > 0 ? misHistorias[0] : null;
-  
-  // Ordenar: Mi historia primero, luego publicidades, luego otras tiendas
+  // Ordenar: Mis historias primero, luego publicidades, luego otras tiendas
+  // Usar Set para evitar duplicados por ID
+  const idsUnicos = new Set<string>();
   const historiasOrdenadas = [
-    ...(miHistoria ? [miHistoria] : []),
+    ...misHistorias,
     ...historias.filter(h => h.tipo === "publicidad"),
     ...historias.filter(h => h.tipo === "tienda"),
-  ];
+  ].filter(historia => {
+    if (idsUnicos.has(historia.id)) return false;
+    idsUnicos.add(historia.id);
+    return true;
+  });
 
   return (
     <>
@@ -71,8 +85,6 @@ export function Historias() {
               <label className="relative w-12 h-12 rounded-full border-2 border-dashed border-vender-gold flex items-center justify-center cursor-pointer hover:bg-vender-gold/10 transition-colors overflow-hidden">
                 {subiendo ? (
                   <div className="w-5 h-5 border-2 border-vender-gold border-t-transparent rounded-full animate-spin" />
-                ) : miHistoria?.imagenUrl ? (
-                  <img src={miHistoria.imagenUrl} alt="Mi historia" className="w-full h-full object-cover rounded-full" />
                 ) : (
                   <span className="text-xl text-vender-gold">+</span>
                 )}
@@ -86,41 +98,71 @@ export function Historias() {
                 />
               </label>
               <span className="text-[9px] text-gray-300 mt-1 max-w-[48px] truncate text-center">
-                {subiendo ? "Subiendo..." : miHistoria ? "Mi historia" : "Subir"}
+                {subiendo ? "Subiendo..." : "Subir"}
               </span>
             </div>
 
-            {/* Historias de otros y publicidades */}
-            {historiasOrdenadas.map((historia, index) => (
+            {/* Mis historias - Borde siempre dorado porque son mías */}
+            {misHistorias.map((historia) => (
               <button
                 key={historia.id}
-                onClick={() => abrirHistoria(index)}
-                className="flex flex-col items-center flex-shrink-0 group"
+                onClick={() => abrirHistoria(historia.id, true)}
+                className="flex flex-col items-center flex-shrink-0"
               >
-                <div className={`w-12 h-12 rounded-full p-0.5 ${
-                  historia.tipo === "publicidad"
-                    ? "bg-vender-gold shadow-lg shadow-vender-gold/30"
-                    : historia.vista
-                    ? "bg-gray-600"
-                    : "bg-gradient-to-tr from-vender-gold to-yellow-300"
-                }`}>
+                <div className="w-12 h-12 rounded-full p-0.5 bg-gradient-to-tr from-vender-gold to-yellow-300">
                   <div className="w-full h-full rounded-full bg-gray-700 flex items-center justify-center overflow-hidden">
                     {historia.imagenUrl ? (
-                      <img src={historia.imagenUrl} alt={historia.nombre} className="w-full h-full object-cover" />
+                      <img src={historia.imagenUrl} alt="Mi historia" className="w-full h-full object-cover" />
                     ) : (
-                      <span className="text-xs font-bold text-white">
-                        {historia.nombre.charAt(0)}
-                      </span>
+                      <span className="text-xs font-bold text-white">Yo</span>
                     )}
                   </div>
                 </div>
-                <span className={`text-[9px] mt-1 max-w-[48px] truncate text-center ${
-                  historia.tipo === "publicidad" ? "text-vender-gold font-bold" : "text-gray-300"
-                }`}>
-                  {historia.nombre}
+                <span className="text-[9px] mt-1 max-w-[48px] truncate text-center text-gray-300">
+                  Mi historia
                 </span>
               </button>
             ))}
+
+            {/* Historias de otros y publicidades - NO incluir mis historias */}
+            {/* Usar Set para evitar duplicados por ID */}
+            {(() => {
+              const idsUnicos = new Set<string>();
+              return historias.filter(h => h.tipo !== "mia").filter(historia => {
+                if (idsUnicos.has(historia.id)) return false;
+                idsUnicos.add(historia.id);
+                return true;
+              }).map((historia) => (
+                <button
+                  key={historia.id}
+                  onClick={() => abrirHistoria(historia.id, false)}
+                  className="flex flex-col items-center flex-shrink-0 group"
+                >
+                  <div className={`w-12 h-12 rounded-full p-0.5 ${
+                    historia.tipo === "publicidad"
+                      ? "bg-vender-gold shadow-lg shadow-vender-gold/30"
+                      : historia.vista
+                      ? "bg-gray-600"
+                      : "bg-gradient-to-tr from-vender-gold to-yellow-300"
+                  }`}>
+                    <div className="w-full h-full rounded-full bg-gray-700 flex items-center justify-center overflow-hidden">
+                      {historia.imagenUrl ? (
+                        <img src={historia.imagenUrl} alt={historia.nombre} className="w-full h-full object-cover" />
+                      ) : (
+                        <span className="text-xs font-bold text-white">
+                          {historia.nombre.charAt(0)}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <span className={`text-[9px] mt-1 max-w-[48px] truncate text-center ${
+                    historia.tipo === "publicidad" ? "text-vender-gold font-bold" : "text-gray-300"
+                  }`}>
+                    {historia.nombre}
+                  </span>
+                </button>
+              ));
+            })()}
           </div>
 
           {/* Botón derecha */}
@@ -136,12 +178,14 @@ export function Historias() {
       </div>
 
       {/* Visor de historias */}
-      {mostrarVisor && (
+      {visorAbierto && (
         <VisorHistorias
           historias={historiasOrdenadas}
           indiceInicial={indiceVisor}
-          onClose={() => setMostrarVisor(false)}
+          esMia={esHistoriaMia}
+          onClose={() => setVisorAbierto(false)}
           onVista={marcarVista}
+          onEliminar={eliminarHistoria}
         />
       )}
     </>
