@@ -115,9 +115,9 @@ export function VisorHistorias({ historias, indiceInicial, esMia, onClose, onVis
 
           <button
             onClick={onClose}
-            className="text-white p-1 hover:bg-white/10 rounded-full transition-colors"
+            className="text-white p-1.5 bg-black/30 hover:bg-white/20 rounded-full transition-colors backdrop-blur-sm"
           >
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
             </svg>
           </button>
@@ -136,10 +136,10 @@ export function VisorHistorias({ historias, indiceInicial, esMia, onClose, onVis
                   }
                 }
               }}
-              className="text-white p-1 hover:bg-red-500/20 rounded-full transition-colors ml-2"
+              className="text-white p-1.5 bg-black/30 hover:bg-red-500/80 rounded-full transition-colors ml-2 backdrop-blur-sm"
               title="Eliminar historia"
             >
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
               </svg>
             </button>
@@ -149,14 +149,14 @@ export function VisorHistorias({ historias, indiceInicial, esMia, onClose, onVis
 
       {/* Contenido de la historia */}
       <div
-        className="flex-1 flex items-center justify-center cursor-pointer overflow-hidden"
+        className="flex-1 flex items-center justify-center cursor-pointer overflow-hidden p-4 md:p-8"
         onClick={handleClick}
       >
         {historiaActual.imagenUrl ? (
           <img
             src={historiaActual.imagenUrl}
             alt={historiaActual.nombre}
-            className="w-full h-full object-cover sm:object-contain sm:max-w-md sm:max-h-[80vh] mx-auto"
+            className="max-w-full max-h-[70vh] sm:max-h-[75vh] md:max-w-md md:max-h-[80vh] object-contain mx-auto rounded-lg"
           />
         ) : (
           <div className="w-full h-full bg-gradient-to-b from-vender-blue to-vender-dark flex flex-col items-center justify-center p-8 text-center">
