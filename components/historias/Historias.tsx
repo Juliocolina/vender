@@ -82,11 +82,11 @@ export function Historias() {
           >
             {/* Botón subir mi historia */}
             <div className="flex flex-col items-center flex-shrink-0">
-              <label className="relative w-12 h-12 rounded-full border-2 border-dashed border-vender-gold flex items-center justify-center cursor-pointer hover:bg-vender-gold/10 transition-colors overflow-hidden">
+              <label className="relative w-10 h-10 md:w-12 md:h-12 rounded-full border-2 border-dashed border-vender-gold flex items-center justify-center cursor-pointer hover:bg-vender-gold/10 transition-colors overflow-hidden">
                 {subiendo ? (
-                  <div className="w-5 h-5 border-2 border-vender-gold border-t-transparent rounded-full animate-spin" />
+                  <div className="w-4 h-4 md:w-5 md:h-5 border-2 border-vender-gold border-t-transparent rounded-full animate-spin" />
                 ) : (
-                  <span className="text-xl text-vender-gold">+</span>
+                  <span className="text-lg md:text-xl text-vender-gold">+</span>
                 )}
                 <input
                   ref={archivoRef}
@@ -97,7 +97,7 @@ export function Historias() {
                   disabled={subiendo}
                 />
               </label>
-              <span className="text-[9px] text-gray-300 mt-1 max-w-[48px] truncate text-center">
+              <span className="text-[8px] md:text-[9px] text-gray-300 mt-1 max-w-[40px] md:max-w-[48px] truncate text-center">
                 {subiendo ? "Subiendo..." : "Subir"}
               </span>
             </div>
@@ -109,16 +109,16 @@ export function Historias() {
                 onClick={() => abrirHistoria(historia.id, true)}
                 className="flex flex-col items-center flex-shrink-0"
               >
-                <div className="w-12 h-12 rounded-full p-0.5 bg-gradient-to-tr from-vender-gold to-yellow-300">
+                <div className="w-10 h-10 md:w-12 md:h-12 rounded-full p-0.5 bg-gradient-to-tr from-vender-gold to-yellow-300">
                   <div className="w-full h-full rounded-full bg-gray-700 flex items-center justify-center overflow-hidden">
                     {historia.imagenUrl ? (
                       <img src={historia.imagenUrl} alt="Mi historia" className="w-full h-full object-cover" />
                     ) : (
-                      <span className="text-xs font-bold text-white">Yo</span>
+                      <span className="text-[10px] md:text-xs font-bold text-white">Yo</span>
                     )}
                   </div>
                 </div>
-                <span className="text-[9px] mt-1 max-w-[48px] truncate text-center text-gray-300">
+                <span className="text-[8px] md:text-[9px] mt-1 max-w-[40px] md:max-w-[48px] truncate text-center text-gray-300">
                   Mi historia
                 </span>
               </button>
@@ -138,7 +138,7 @@ export function Historias() {
                   onClick={() => abrirHistoria(historia.id, false)}
                   className="flex flex-col items-center flex-shrink-0 group"
                 >
-                  <div className={`w-12 h-12 rounded-full p-0.5 ${
+                  <div className={`w-10 h-10 md:w-12 md:h-12 rounded-full p-0.5 ${
                     historia.tipo === "publicidad"
                       ? "bg-vender-gold shadow-lg shadow-vender-gold/30"
                       : historia.vista
@@ -149,13 +149,13 @@ export function Historias() {
                       {historia.imagenUrl ? (
                         <img src={historia.imagenUrl} alt={historia.nombre} className="w-full h-full object-cover" />
                       ) : (
-                        <span className="text-xs font-bold text-white">
+                        <span className="text-[10px] md:text-xs font-bold text-white">
                           {historia.nombre.charAt(0)}
                         </span>
                       )}
                     </div>
                   </div>
-                  <span className={`text-[9px] mt-1 max-w-[48px] truncate text-center ${
+                  <span className={`text-[8px] md:text-[9px] mt-1 max-w-[40px] md:max-w-[48px] truncate text-center ${
                     historia.tipo === "publicidad" ? "text-vender-gold font-bold" : "text-gray-300"
                   }`}>
                     {historia.nombre}

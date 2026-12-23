@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useCampanas, Campana } from "@/contexts/CampanasContext";
 import { tiposDestinoConfig } from "@/contexts/CampanasContext";
 
@@ -11,58 +11,100 @@ interface NuevaCampana {
   titulo: string;
   descripcion: string;
   imagenUrl: string;
+  imagenFile: File | null;
   destinoUrl: string;
   tipoDestino: "whatsapp" | "web" | "instagram" | "facebook" | "tiktok";
   duracion: number;
 }
 
+const estadoInicialCampana: NuevaCampana = {
+  tipo: "banner",
+  titulo: "",
+  descripcion: "",
+  imagenUrl: "",
+  imagenFile: null,
+  destinoUrl: "",
+  tipoDestino: "whatsapp",
+  duracion: 4,
+};
+
 export function MisCampanas({ onBack }: { onBack: () => void }) {
   const { campanas, agregarCampana, toggleEstado, eliminarCampana } = useCampanas();
   const [paso, setPaso] = useState(1);
   const [mostrarFormulario, setMostrarFormulario] = useState(false);
-
-  const [nuevaCampana, setNuevaCampana] = useState<NuevaCampana>({
-    tipo: "banner",
-    titulo: "",
-    descripcion: "",
-    imagenUrl: "",
-    destinoUrl: "",
-    tipoDestino: "whatsapp",
-    duracion: 4,
-  });
+  const [nuevaCampana, setNuevaCampana] = useState<NuevaCampana>(estadoInicialCampana);
+  const [guardando, setGuardando] = useState(false);
+  const [errorCampana, setErrorCampana] = useState<string | null>(null);
 
   const archivoInputRef = useRef<HTMLInputElement>(null);
 
-  const calcularCosto = (dias: number) => (dias / 4) * 0.5;
+  // Limpiar objectURL al desmontar o cambiar imagen
+  useEffect(() => {
+    return () => {
+      if (nuevaCampana.imagenUrl.startsWith("blob:")) {
+        URL.revokeObjectURL(nuevaCampana.imagenUrl);
+      }
+    };
+  }, [nuevaCampana.imagenUrl]);
 
-  const handleCrearCampana = () => {
-    const costo = calcularCosto(nuevaCampana.duracion);
-    agregarCampana({
-      ...nuevaCampana,
-      presupuesto: costo,
-      estado: "activa",
-      impresiones: 0,
-      clics: 0,
-      fechaInicio: new Date().toISOString().split("T")[0],
-    });
-    setMostrarFormulario(false);
-    setPaso(1);
-    setNuevaCampana({
-      tipo: "banner",
-      titulo: "",
-      descripcion: "",
-      imagenUrl: "",
-      destinoUrl: "",
-      tipoDestino: "whatsapp",
-      duracion: 4,
-    });
-  };
+  const calcularCosto = (dias: number) => (dias / 4) * 0.5;
 
   const handleImagenChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const url = URL.createObjectURL(file);
-      setNuevaCampana({ ...nuevaCampana, imagenUrl: url });
+    if (!file) return;
+
+    // Limpiar preview anterior
+    if (nuevaCampana.imagenUrl.startsWith("blob:")) {
+      URL.revokeObjectURL(nuevaCampana.imagenUrl);
+    }
+
+    const previewUrl = URL.createObjectURL(file);
+    setErrorCampana(null);
+    setNuevaCampana((prev) => ({
+      ...prev,
+      imagenUrl: previewUrl,
+      imagenFile: file,
+    }));
+    e.target.value = "";
+  };
+
+  const handleCrearCampana = async () => {
+    if (guardando) return;
+    setErrorCampana(null);
+    setGuardando(true);
+
+    try {
+      const costo = calcularCosto(nuevaCampana.duracion);
+      await agregarCampana({
+        tipo: nuevaCampana.tipo,
+        titulo: nuevaCampana.titulo.trim(),
+        descripcion: nuevaCampana.descripcion.trim(),
+        imagenUrl: nuevaCampana.imagenUrl.startsWith("blob:") ? "" : nuevaCampana.imagenUrl,
+        imagenFile: nuevaCampana.imagenFile,
+        destinoUrl: nuevaCampana.destinoUrl.trim(),
+        tipoDestino: nuevaCampana.tipoDestino,
+        duracion: nuevaCampana.duracion,
+        presupuesto: costo,
+        estado: "activa",
+        impresiones: 0,
+        clics: 0,
+        fechaInicio: new Date().toISOString().split("T")[0],
+      });
+
+      // Limpiar objectURL antes de resetear
+      if (nuevaCampana.imagenUrl.startsWith("blob:")) {
+        URL.revokeObjectURL(nuevaCampana.imagenUrl);
+      }
+      
+      setNuevaCampana(estadoInicialCampana);
+      setPaso(1);
+      setMostrarFormulario(false);
+    } catch (error) {
+      const mensaje =
+        error instanceof Error ? error.message : "No se pudo crear la campaña.";
+      setErrorCampana(mensaje);
+    } finally {
+      setGuardando(false);
     }
   };
 
@@ -86,6 +128,7 @@ export function MisCampanas({ onBack }: { onBack: () => void }) {
               onClick={() => {
                 setMostrarFormulario(false);
                 setPaso(1);
+                setErrorCampana(null);
               }}
               className="p-2 hover:bg-gray-100 rounded-xl transition-colors text-gray-600"
             >
@@ -208,12 +251,13 @@ export function MisCampanas({ onBack }: { onBack: () => void }) {
                     {Object.entries(tiposDestinoConfig).map(([id, config]) => (
                       <button
                         key={id}
-                        onClick={() => setNuevaCampana({ ...nuevaCampana, tipoDestino: id as NuevaCampana["tipoDestino"] })}
+                        onClick={() => setNuevaCampana({ ...nuevaCampana, tipoDestino: id as NuevaCampana["tipoDestino"], destinoUrl: "" })}
                         className={`px-4 py-2 rounded-lg font-bold text-sm transition-all ${
                           nuevaCampana.tipoDestino === id
                             ? "text-white"
                             : "bg-gray-100 text-gray-600"
-                        }`}
+                        }`
+                      }
                         style={{
                           backgroundColor: nuevaCampana.tipoDestino === id ? config.color : undefined
                         }}
@@ -222,13 +266,92 @@ export function MisCampanas({ onBack }: { onBack: () => void }) {
                       </button>
                     ))}
                   </div>
-                  <input
-                    type="url"
-                    value={nuevaCampana.destinoUrl}
-                    onChange={(e) => setNuevaCampana({ ...nuevaCampana, destinoUrl: e.target.value })}
-                    placeholder="https://wa.me/584141234567"
-                    className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-vender-gold focus:border-transparent outline-none"
-                  />
+                  
+                  {/* Input dinámico según tipo de destino */}
+                  {nuevaCampana.tipoDestino === "whatsapp" && (
+                    <div className="space-y-2">
+                      <label className="block text-xs text-gray-500">Número de WhatsApp (con código de país)</label>
+                      <input
+                        type="tel"
+                        value={nuevaCampana.destinoUrl.replace("https://wa.me/", "")}
+                        onChange={(e) => {
+                          const num = e.target.value.replace(/[^0-9]/g, "");
+                          setNuevaCampana({ ...nuevaCampana, destinoUrl: `https://wa.me/${num}` });
+                        }}
+                        placeholder="584141234567"
+                        className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-vender-gold focus:border-transparent outline-none"
+                      />
+                      <p className="text-xs text-gray-400">Ej: 584141234567 (sin espacios ni guiones)</p>
+                    </div>
+                  )}
+                  
+                  {nuevaCampana.tipoDestino === "web" && (
+                    <div className="space-y-2">
+                      <label className="block text-xs text-gray-500">URL de tu página web</label>
+                      <input
+                        type="url"
+                        value={nuevaCampana.destinoUrl}
+                        onChange={(e) => setNuevaCampana({ ...nuevaCampana, destinoUrl: e.target.value })}
+                        placeholder="https://mitienda.com"
+                        className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-vender-gold focus:border-transparent outline-none"
+                      />
+                      <p className="text-xs text-gray-400">Incluye https:// al inicio</p>
+                    </div>
+                  )}
+                  
+                  {nuevaCampana.tipoDestino === "instagram" && (
+                    <div className="space-y-2">
+                      <label className="block text-xs text-gray-500">Usuario de Instagram</label>
+                      <div className="flex items-center gap-2">
+                        <span className="text-gray-500 font-medium">@</span>
+                        <input
+                          type="text"
+                          value={nuevaCampana.destinoUrl.replace("https://instagram.com/", "").replace("@", "")}
+                          onChange={(e) => {
+                            const user = e.target.value.replace("@", "");
+                            setNuevaCampana({ ...nuevaCampana, destinoUrl: `https://instagram.com/${user}` });
+                          }}
+                          placeholder="mi_tienda"
+                          className="flex-1 px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-vender-gold focus:border-transparent outline-none"
+                        />
+                      </div>
+                      <p className="text-xs text-gray-400">Solo el nombre de usuario, sin @</p>
+                    </div>
+                  )}
+                  
+                  {nuevaCampana.tipoDestino === "facebook" && (
+                    <div className="space-y-2">
+                      <label className="block text-xs text-gray-500">URL de tu página de Facebook</label>
+                      <input
+                        type="url"
+                        value={nuevaCampana.destinoUrl}
+                        onChange={(e) => setNuevaCampana({ ...nuevaCampana, destinoUrl: e.target.value })}
+                        placeholder="https://facebook.com/mi-tienda"
+                        className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-vender-gold focus:border-transparent outline-none"
+                      />
+                      <p className="text-xs text-gray-400">Pega la URL completa de tu página</p>
+                    </div>
+                  )}
+                  
+                  {nuevaCampana.tipoDestino === "tiktok" && (
+                    <div className="space-y-2">
+                      <label className="block text-xs text-gray-500">Usuario de TikTok</label>
+                      <div className="flex items-center gap-2">
+                        <span className="text-gray-500 font-medium">@</span>
+                        <input
+                          type="text"
+                          value={nuevaCampana.destinoUrl.replace("https://tiktok.com/@", "").replace("@", "")}
+                          onChange={(e) => {
+                            const user = e.target.value.replace("@", "");
+                            setNuevaCampana({ ...nuevaCampana, destinoUrl: `https://tiktok.com/@${user}` });
+                          }}
+                          placeholder="mi_tienda"
+                          className="flex-1 px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-vender-gold focus:border-transparent outline-none"
+                        />
+                      </div>
+                      <p className="text-xs text-gray-400">Solo el nombre de usuario, sin @</p>
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -331,19 +454,33 @@ export function MisCampanas({ onBack }: { onBack: () => void }) {
                 </div>
               </div>
 
+              {errorCampana && (
+                <p className="text-sm text-red-600 font-medium text-center">
+                  {errorCampana}
+                </p>
+              )}
+
               <div className="flex justify-between">
                 <button
+                  type="button"
+                  disabled={guardando}
                   onClick={() => setPaso(2)}
-                  className="text-gray-600 font-bold py-3 px-6 rounded-xl hover:bg-gray-100 transition-colors"
+                  className="text-gray-600 font-bold py-3 px-6 rounded-xl hover:bg-gray-100 transition-colors disabled:opacity-50"
                 >
                   Atrás
                 </button>
                 <button
+                  type="button"
+                  disabled={guardando}
                   onClick={handleCrearCampana}
-                  className="bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-8 rounded-xl transition-colors flex items-center gap-2"
+                  className="bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-8 rounded-xl transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <span>💳</span>
-                  <span>Activar y Pagar ${calcularCosto(nuevaCampana.duracion).toFixed(2)}</span>
+                  <span>
+                    {guardando
+                      ? "Guardando..."
+                      : `Activar y Pagar $${calcularCosto(nuevaCampana.duracion).toFixed(2)}`}
+                  </span>
                 </button>
               </div>
             </div>

@@ -3,9 +3,24 @@
 import { useEffect, useState } from "react";
 import { useCampanas, tiposDestinoConfig } from "@/contexts/CampanasContext";
 
+// Icons as SVG components
+const EyeIcon = () => (
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4 text-gray-300">
+    <path strokeLinecap="round" strokeLinejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z" />
+    <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+  </svg>
+);
+
+const XMarkIcon = () => (
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-6 h-6 text-white">
+    <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
+  </svg>
+);
+
 export function StickyBannerFooter() {
   const { campanas, registrarClic } = useCampanas();
   const [indiceActual, setIndiceActual] = useState(0);
+  const [modalImagen, setModalImagen] = useState(false);
 
   // Filtrar solo campañas banner activas
   const campanasActivas = campanas.filter(
@@ -62,22 +77,36 @@ export function StickyBannerFooter() {
             </p>
           </div>
         </div>
-        <button className="bg-vender-gold text-vender-blue px-4 py-1.5 rounded-full text-[10px] font-bold">
+        <button 
+          onClick={() => window.location.href = '/dashboard'}
+          className="bg-vender-gold text-vender-blue px-4 py-1.5 rounded-full text-[10px] font-bold"
+        >
           Crear campaña
         </button>
       </div>
     );
   }
 
-  const campanaActual = campanasActivas[indiceActual];
-  const destConfig = tiposDestinoConfig[campanaActual.tipoDestino];
+  // Índice seguro para evitar undefined si cambian las campañas activas
+  const indiceSeguro = campanasActivas.length > 0 ? indiceActual % campanasActivas.length : 0;
+  const campanaActual = campanasActivas[indiceSeguro];
+  const destConfig = campanaActual ? tiposDestinoConfig[campanaActual.tipoDestino] : null;
 
   const handleClick = () => {
+    if (!campanaActual || !campanaActual.destinoUrl) return;
     registrarClic(campanaActual.id);
-    if (campanaActual.destinoUrl) {
-      window.open(campanaActual.destinoUrl, "_blank");
+    
+    try {
+      const url = new URL(campanaActual.destinoUrl);
+      if (url.protocol === 'https:' || url.protocol === 'http:') {
+        window.open(url.toString(), '_blank', 'noopener,noreferrer');
+      }
+    } catch {
+      console.warn('URL de campaña inválida:', campanaActual.destinoUrl);
     }
   };
+
+  if (!campanaActual || !destConfig) return null;
 
   return (
     <div className="fixed bottom-0 left-0 md:left-56 lg:left-64 right-0 bg-[#1e293b] shadow-[0_-4px_10px_rgba(0,0,0,0.2)] z-40 border-t border-gray-600">
@@ -118,17 +147,18 @@ export function StickyBannerFooter() {
 
         <div className="flex items-center gap-2">
           <button
+            onClick={() => setModalImagen(true)}
+            className="p-2 rounded-full hover:bg-gray-700 transition-colors"
+            title="Ver publicidad"
+          >
+            <EyeIcon />
+          </button>
+          <button
             onClick={handleClick}
             className="px-3 py-1.5 rounded-full text-[10px] font-bold text-white transition-transform hover:scale-105"
             style={{ backgroundColor: destConfig.color }}
           >
             {destConfig.label}
-          </button>
-          <button
-            onClick={handleClick}
-            className="bg-vender-gold text-vender-blue px-3 py-1.5 rounded-full text-[10px] font-bold transition-transform hover:scale-105"
-          >
-            Ver más
           </button>
 
           {/* Indicadores de carrusel */}
@@ -147,6 +177,27 @@ export function StickyBannerFooter() {
           )}
         </div>
       </div>
+
+      {/* Modal para ver imagen de la campaña */}
+      {modalImagen && campanaActual.imagenUrl && (
+        <div 
+          className="fixed inset-0 bg-black/90 z-50 flex items-center justify-center p-4"
+          onClick={() => setModalImagen(false)}
+        >
+          <button
+            onClick={() => setModalImagen(false)}
+            className="absolute top-4 right-4 p-2 rounded-full bg-white/10 hover:bg-white/20 transition-colors"
+          >
+            <XMarkIcon />
+          </button>
+          <img
+            src={campanaActual.imagenUrl}
+            alt={campanaActual.titulo}
+            className="max-w-full max-h-full object-contain rounded-lg"
+            onClick={(e) => e.stopPropagation()}
+          />
+        </div>
+      )}
     </div>
   );
 }
