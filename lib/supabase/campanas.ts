@@ -156,3 +156,24 @@ export async function incrementarImpresiones(campanaId: string): Promise<void> {
   
   await supabase.rpc('incrementar_impresiones_campana', { campana_id: campanaId })
 }
+
+// Obtener banners activos para la red (inventario global del footer)
+export async function obtenerCampanasBannerActivas(): Promise<CampanaDB[]> {
+  const supabase = createBrowserClient()
+  const hoy = new Date().toISOString().split('T')[0]
+
+  const { data, error } = await supabase
+    .from('campanas')
+    .select('*')
+    .eq('tipo', 'banner')
+    .eq('estado', 'activa')
+    .or(`fecha_fin.is.null,fecha_fin.gte.${hoy}`)
+    .order('created_at', { ascending: false })
+
+  if (error) {
+    console.error('Error obteniendo banners activos de red:', error)
+    return []
+  }
+
+  return data || []
+}

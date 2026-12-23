@@ -11,6 +11,7 @@ import {
   subirImagenCampana,
   incrementarClics,
   incrementarImpresiones,
+  obtenerCampanasBannerActivas,
   CampanaDB
 } from "@/lib/supabase/campanas";
 
@@ -34,7 +35,8 @@ export interface Campana {
 }
 
 interface CampanasContextType {
-  campanas: Campana[];
+  campanas: Campana[]; // Campañas del dueño (para Mis Campañas)
+  campanasBannerRed: Campana[]; // Banners activos de toda la red (para StickyBannerFooter)
   campanaActivaBanner: Campana | null;
   loading: boolean;
   agregarCampana: (campana: Omit<Campana, "id"> & { imagenFile?: File | null }) => Promise<void>;
@@ -56,7 +58,8 @@ export const tiposDestinoConfig = {
 };
 
 export function CampanasProvider({ children }: { children: ReactNode }) {
-  const [campanas, setCampanas] = useState<Campana[]>([]);
+  const [campanas, setCampanas] = useState<Campana[]>([]); // Campañas del dueño
+  const [campanasBannerRed, setCampanasBannerRed] = useState<Campana[]>([]); // Banners de la red
   const [storeId, setStoreId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const creandoCampanaRef = useRef(false);
@@ -76,6 +79,9 @@ export function CampanasProvider({ children }: { children: ReactNode }) {
         await recargarCampanas(tid);
       }
     }
+    
+    // Cargar banners de la red (siempre, haya o no usuario)
+    await recargarBannersRed();
     
     setLoading(false);
   };
@@ -102,6 +108,27 @@ export function CampanasProvider({ children }: { children: ReactNode }) {
     }));
     
     setCampanas(campanasConvertidas);
+  };
+
+  const recargarBannersRed = async () => {
+    const bannersDB = await obtenerCampanasBannerActivas();
+    const bannersConvertidos: Campana[] = bannersDB.map(c => ({
+      id: c.id,
+      tipo: c.tipo,
+      titulo: c.titulo,
+      descripcion: c.descripcion || "",
+      imagenUrl: c.image_url || "",
+      destinoUrl: c.destino_url || "",
+      tipoDestino: c.tipo_destino,
+      presupuesto: c.presupuesto,
+      duracion: c.duracion,
+      estado: c.estado,
+      impresiones: c.impresiones,
+      clics: c.clics,
+      fechaInicio: c.fecha_inicio
+    }));
+    
+    setCampanasBannerRed(bannersConvertidos);
   };
 
   const campanaActivaBanner = campanas.find(
@@ -145,6 +172,7 @@ export function CampanasProvider({ children }: { children: ReactNode }) {
       }
 
       await recargarCampanas();
+      await recargarBannersRed(); // Actualizar banners de la red
     } finally {
       // SIEMPRE liberar el guard
       creandoCampanaRef.current = false;
@@ -164,6 +192,7 @@ export function CampanasProvider({ children }: { children: ReactNode }) {
           c.id === id ? { ...c, estado: nuevoEstado } : c
         )
       );
+      await recargarBannersRed(); // Actualizar banners de la red
     } else {
       throw new Error("No se pudo actualizar el estado de la campaña");
     }
@@ -173,6 +202,7 @@ export function CampanasProvider({ children }: { children: ReactNode }) {
     const exito = await eliminarCampanaDB(id);
     if (exito) {
       setCampanas(prev => prev.filter(c => c.id !== id));
+      await recargarBannersRed(); // Actualizar banners de la red
     } else {
       throw new Error("No se pudo eliminar la campaña");
     }
@@ -200,6 +230,7 @@ export function CampanasProvider({ children }: { children: ReactNode }) {
     <CampanasContext.Provider
       value={{
         campanas,
+        campanasBannerRed,
         campanaActivaBanner,
         loading,
         agregarCampana,

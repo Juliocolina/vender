@@ -18,12 +18,12 @@ const XMarkIcon = () => (
 );
 
 export function StickyBannerFooter() {
-  const { campanas, registrarClic } = useCampanas();
+  const { campanasBannerRed, registrarClic } = useCampanas();
   const [indiceActual, setIndiceActual] = useState(0);
   const [modalImagen, setModalImagen] = useState(false);
 
-  // Filtrar solo campañas banner activas
-  const campanasActivas = campanas.filter(
+  // Filtrar solo campañas banner activas de la red
+  const campanasActivas = campanasBannerRed.filter(
     (c) => c.tipo === "banner" && c.estado === "activa"
   );
 
