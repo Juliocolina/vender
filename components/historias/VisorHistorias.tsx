@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useRef } from "react";
+import { toast } from "sonner";
 import { Historia } from "@/contexts/HistoriasContext";
 
 interface VisorHistoriasProps {
