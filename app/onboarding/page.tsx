@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 // Force dynamic rendering to avoid prerender errors
 export const dynamic = 'force-dynamic';
@@ -31,9 +31,37 @@ export default function OnboardingPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [step, setStep] = useState(1);
+  const [checkingExistingStore, setCheckingExistingStore] = useState(true);
   
   const router = useRouter();
   const supabase = createBrowserClient();
+
+  // Verificar si ya tiene tienda al cargar la página
+  useEffect(() => {
+    const checkExistingStore = async () => {
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user) {
+          const { data: store } = await supabase
+            .from('stores')
+            .select('id')
+            .eq('user_id', user.id)
+            .single();
+          
+          if (store) {
+            router.replace("/dashboard");
+            return;
+          }
+        }
+      } catch (error) {
+        // No hay tienda, continuar
+      } finally {
+        setCheckingExistingStore(false);
+      }
+    };
+    
+    checkExistingStore();
+  }, [router, supabase]);
 
   // Generar slug a partir del nombre
   const generateSlug = (name: string) => {
@@ -101,19 +129,6 @@ export default function OnboardingPage() {
       const { data: { user }, error: userError } = await supabase.auth.getUser();
       if (userError || !user) throw new Error("Inicia sesión nuevamente.");
       
-      // Verificar si ya tiene una tienda
-      const { data: existingStore } = await supabase
-        .from('stores')
-        .select('id, slug')
-        .eq('user_id', user.id)
-        .single();
-      
-      if (existingStore) {
-        // Ya tiene tienda, redirigir al dashboard
-        router.push("/dashboard");
-        return;
-      }
-      
       const formattedWhatsapp = `https://wa.me/${whatsapp.replace(/\+/g, '')}`;
 
       const { data: store, error: saveError } = await supabase
@@ -175,7 +190,11 @@ export default function OnboardingPage() {
     ? whatsapp.length >= 10 
     : true;
 
-  return (
+  return checkingExistingStore ? (
+    <div className="min-h-screen bg-gradient-to-br from-[#0a1a2f] via-[#0f2847] to-[#0a1a2f] flex items-center justify-center">
+      <div className="w-8 h-8 border-4 border-vender-gold border-t-transparent rounded-full animate-spin" />
+    </div>
+  ) : (
     <div className="min-h-screen bg-gradient-to-br from-[#0a1a2f] via-[#0f2847] to-[#0a1a2f] flex flex-col items-center justify-center p-4 sm:p-6">
       {/* Logo */}
       <div className="mb-8 text-center">

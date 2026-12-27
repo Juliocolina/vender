@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "sonner";
 import { useState, useEffect } from "react";
 import { getUser } from "@/lib/supabase/auth";
 import { obtenerMiTienda, actualizarTienda, subirLogoTienda, Store } from "@/lib/supabase/tienda";
@@ -147,14 +148,14 @@ function GeneralTab({ store, setStore, storeId, onSave, onStoreUpdate }: {
         const exito = await actualizarTienda(storeId, { logo_url: logoUrl });
         if (exito) {
           setStore({ ...store, logo_url: logoUrl });
-          alert('Logo actualizado exitosamente');
+          toast.success('Logo actualizado exitosamente');
         }
       } else {
-        alert('Error al subir el logo');
+        toast.error('Error al subir el logo');
       }
     } catch (error) {
       console.error('Error:', error);
-      alert('Error al subir el logo');
+      toast.error('Error al subir el logo');
     } finally {
       setSubiendoLogo(false);
     }
@@ -171,11 +172,11 @@ function GeneralTab({ store, setStore, storeId, onSave, onStoreUpdate }: {
     setSaving(false);
     
     if (exito) {
-      alert('Cambios guardados exitosamente');
+      toast.success('Cambios guardados exitosamente');
       onStoreUpdate?.(store);
       onSave();
     } else {
-      alert('Error al guardar');
+      toast.error('Error al guardar');
     }
   };
 
@@ -196,7 +197,7 @@ function GeneralTab({ store, setStore, storeId, onSave, onStoreUpdate }: {
             <button
               onClick={() => {
                 navigator.clipboard.writeText(`https://vender.app/${store.slug}`);
-                alert('✓ Enlace copiado al portapapeles');
+                toast.success('Enlace copiado al portapapeles');
               }}
               className="flex-1 bg-white hover:bg-gray-50 text-vender-blue font-bold py-2 rounded-lg border-2 border-vender-blue transition-colors text-sm"
             >
@@ -331,7 +332,7 @@ function BannersTab({ storeId, categorias }: { storeId: string | null; categoria
 
   const abrirPreview = () => {
     if (!imagenPreview) {
-      alert('Selecciona una imagen primero');
+      toast.warning('Selecciona una imagen primero');
       return;
     }
     setMostrarPreview(true);
@@ -347,7 +348,7 @@ function BannersTab({ storeId, categorias }: { storeId: string | null; categoria
     setSubiendo(false);
 
     if (!imagenUrl) {
-      alert('Error al subir la imagen');
+      toast.error('Error al subir la imagen');
       setCreando(false);
       return;
     }
@@ -365,7 +366,7 @@ function BannersTab({ storeId, categorias }: { storeId: string | null; categoria
       setImagenPreview('');
       setCategoriaSeleccionada('');
     } else {
-      alert('Error al crear el banner');
+      toast.error('Error al crear el banner');
     }
     setCreando(false);
   };
@@ -377,7 +378,7 @@ function BannersTab({ storeId, categorias }: { storeId: string | null; categoria
     if (exito) {
       setBanners(banners.filter(b => b.id !== bannerId));
     } else {
-      alert('Error al eliminar el banner');
+      toast.error('Error al eliminar el banner');
     }
   };
 
@@ -581,10 +582,10 @@ function RedesTab({ store, setStore, storeId, onStoreUpdate }: { store: Partial<
     setSaving(false);
     
     if (exito) {
-      alert('Redes sociales guardadas exitosamente');
+      toast.success('Redes sociales guardadas exitosamente');
       onStoreUpdate?.({ ...store, whatsapp: whatsappUrl });
     } else {
-      alert('Error al guardar');
+      toast.error('Error al guardar');
     }
   };
 
@@ -728,7 +729,7 @@ function CategoriasTab({ categorias, setCategorias, storeId }: {
       setPreviewImagen('');
       setMostrarFormulario(false);
     } else {
-      alert('Error al crear la categoría');
+      toast.error('Error al crear la categoría');
     }
     setCreando(false);
   };
@@ -778,7 +779,7 @@ function CategoriasTab({ categorias, setCategorias, storeId }: {
       setImagenEditada(null);
       setPreviewEditado('');
     } else {
-      alert('Error al actualizar la categoría');
+      toast.error('Error al actualizar la categoría');
     }
   };
 
@@ -788,7 +789,7 @@ function CategoriasTab({ categorias, setCategorias, storeId }: {
     if (exito) {
       setCategorias(categorias.filter(c => c.id !== categoriaId));
     } else {
-      alert('Error al eliminar la categoría');
+      toast.error('Error al eliminar la categoría');
     }
   };
   

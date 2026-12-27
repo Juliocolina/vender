@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import * as XLSX from "xlsx";
+import { toast } from "sonner";
 import { getUser } from "@/lib/supabase/auth";
 import {
   obtenerTiendaUsuario,
@@ -88,7 +89,7 @@ export function MisProductos({ onBack }: { onBack: () => void }) {
 
     const tiendaId = await obtenerTiendaUsuario(user.id);
     if (!tiendaId) {
-      alert("No tienes una tienda configurada");
+      toast.error("No tienes una tienda configurada");
       setLoading(false);
       return;
     }
@@ -109,7 +110,7 @@ export function MisProductos({ onBack }: { onBack: () => void }) {
   // Abrir modal para nuevo producto
   const abrirModalNuevo = () => {
     if (!categoriaSeleccionada) {
-      alert('⚠️ Selecciona una categoría primero');
+      toast.warning('Selecciona una categoría primero');
       return;
     }
     setProductoEditando(null);
@@ -150,7 +151,7 @@ export function MisProductos({ onBack }: { onBack: () => void }) {
   // Guardar producto (crear o actualizar)
   const handleGuardarProducto = async () => {
     if (!storeId || !nombreProducto.trim() || !precio || !categoriaSeleccionada) {
-      alert('⚠️ Completa todos los campos obligatorios');
+      toast.warning('Completa todos los campos obligatorios');
       return;
     }
 
@@ -180,9 +181,9 @@ export function MisProductos({ onBack }: { onBack: () => void }) {
         if (exito) {
           await cargarProductos();
           setModalAbierto(false);
-          alert('✅ Producto actualizado');
+          toast.success('Producto actualizado');
         } else {
-          alert('Error al actualizar el producto');
+          toast.error('Error al actualizar el producto');
         }
       } else {
         // Crear nuevo producto
@@ -198,14 +199,14 @@ export function MisProductos({ onBack }: { onBack: () => void }) {
         if (nuevo) {
           await cargarProductos();
           setModalAbierto(false);
-          alert('✅ Producto creado');
+          toast.success('Producto creado');
         } else {
-          alert('Error al crear el producto');
+          toast.error('Error al crear el producto');
         }
       }
     } catch (error) {
       console.error('Error:', error);
-      alert('Error al guardar el producto');
+      toast.error('Error al guardar el producto');
     } finally {
       setGuardando(false);
     }
@@ -217,7 +218,7 @@ export function MisProductos({ onBack }: { onBack: () => void }) {
     if (!files || files.length === 0 || !storeId) return;
 
     if (!categoriaSeleccionada) {
-      alert('⚠️ Selecciona una categoría primero');
+      toast.warning('Selecciona una categoría primero');
       return;
     }
 
@@ -249,9 +250,9 @@ export function MisProductos({ onBack }: { onBack: () => void }) {
     await cargarProductos();
     
     if (creados > 0) {
-      alert(`✅ ${creados} producto${creados > 1 ? 's' : ''} creado${creados > 1 ? 's' : ''} exitosamente\n\nPuedes editarlos para agregar nombre, precio y descripción`);
+      toast.success(`${creados} producto${creados > 1 ? 's' : ''} creado${creados > 1 ? 's' : ''} exitosamente`);
     } else {
-      alert('❌ No se pudieron crear los productos');
+      toast.error('No se pudieron crear los productos');
     }
   };
 
@@ -273,7 +274,7 @@ export function MisProductos({ onBack }: { onBack: () => void }) {
     if (!file || !storeId) return;
 
     if (!categoriaSeleccionada) {
-      alert('⚠️ Selecciona una categoría primero');
+      toast.warning('Selecciona una categoría primero');
       return;
     }
 
@@ -296,10 +297,10 @@ export function MisProductos({ onBack }: { onBack: () => void }) {
       
       const cantidad = await crearProductosBulk(storeId, productosImportar);
       await cargarProductos();
-      alert(`✅ ${cantidad} productos importados exitosamente`);
+      toast.success(`${cantidad} productos importados exitosamente`);
     } catch (error) {
       console.error('Error al importar Excel:', error);
-      alert('❌ Error al importar el archivo. Asegúrate de usar el formato correcto.');
+      toast.error('Error al importar el archivo. Asegúrate de usar el formato correcto.');
     } finally {
       setSubiendo(false);
     }

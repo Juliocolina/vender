@@ -132,7 +132,7 @@ export function VisorHistorias({ historias, indiceInicial, esMia, onClose, onVis
                     onClose();
                   } catch (error) {
                     console.error('Error al eliminar historia:', error);
-                    alert('No se pudo eliminar la historia. Intenta de nuevo.');
+                    toast.error('No se pudo eliminar la historia. Intenta de nuevo.');
                   }
                 }
               }}
