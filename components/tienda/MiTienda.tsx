@@ -190,13 +190,13 @@ function GeneralTab({ store, setStore, storeId, onSave, onStoreUpdate }: {
           <p className="text-sm font-bold text-vender-blue mb-3">🔗 Tu tienda pública</p>
           <div className="flex items-center gap-2 mb-3">
             <div className="flex-1 bg-white rounded-lg px-3 py-2 border border-gray-200">
-              <span className="text-sm text-gray-700 break-all">vender.app/{store.slug}</span>
+              <span className="text-sm text-gray-700 break-all">{process.env.NEXT_PUBLIC_SITE_URL || 'https://vender-nine.vercel.app'}/{store.slug}</span>
             </div>
           </div>
           <div className="flex gap-2">
             <button
               onClick={() => {
-                navigator.clipboard.writeText(`https://vender.app/${store.slug}`);
+                navigator.clipboard.writeText(`${process.env.NEXT_PUBLIC_SITE_URL || 'https://vender-nine.vercel.app'}/${store.slug}`);
                 toast.success('Enlace copiado al portapapeles');
               }}
               className="flex-1 bg-white hover:bg-gray-50 text-vender-blue font-bold py-2 rounded-lg border-2 border-vender-blue transition-colors text-sm"
@@ -215,7 +215,7 @@ function GeneralTab({ store, setStore, storeId, onSave, onStoreUpdate }: {
           {store.whatsapp && (
             <button
               onClick={() => {
-                const mensaje = encodeURIComponent(`¡Hola! Mira mi catálogo aquí: https://vender.app/${store.slug}`);
+                const mensaje = encodeURIComponent(`¡Hola! Mira mi catálogo aquí: ${process.env.NEXT_PUBLIC_SITE_URL || 'https://vender-nine.vercel.app'}/${store.slug}`);
                 window.open(`${store.whatsapp}?text=${mensaje}`, '_blank');
               }}
               className="w-full mt-2 bg-green-500 hover:bg-green-600 text-white font-bold py-2 rounded-lg transition-colors text-sm flex items-center justify-center gap-2"

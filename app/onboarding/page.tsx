@@ -296,7 +296,7 @@ export default function OnboardingPage() {
                     <p className="text-xs text-gray-500 mb-2 font-medium">Tu enlace público será:</p>
                     <div className="flex items-center gap-2">
                       <span className="text-sm text-gray-700 font-medium break-all">
-                        vender.app/{slug}
+                        {process.env.NEXT_PUBLIC_SITE_URL || 'https://vender-nine.vercel.app'}/{slug}
                       </span>
                       {checkingSlug ? (
                         <div className="w-4 h-4 border-2 border-gray-300 border-t-vender-gold rounded-full animate-spin" />
