@@ -101,6 +101,19 @@ export default function OnboardingPage() {
       const { data: { user }, error: userError } = await supabase.auth.getUser();
       if (userError || !user) throw new Error("Inicia sesión nuevamente.");
       
+      // Verificar si ya tiene una tienda
+      const { data: existingStore } = await supabase
+        .from('stores')
+        .select('id, slug')
+        .eq('user_id', user.id)
+        .single();
+      
+      if (existingStore) {
+        // Ya tiene tienda, redirigir al dashboard
+        router.push("/dashboard");
+        return;
+      }
+      
       const formattedWhatsapp = `https://wa.me/${whatsapp.replace(/\+/g, '')}`;
 
       const { data: store, error: saveError } = await supabase
