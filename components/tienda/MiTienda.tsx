@@ -416,12 +416,21 @@ function BannersTab({ storeId, categorias }: { storeId: string | null; categoria
               onChange={handleImagenChange}
               className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-white"
             />
-            {imagenPreview && (
-              <div className="mt-3 rounded-xl overflow-hidden bg-gray-200 h-40">
+            {imagenPreview ? (
+              <div className="mt-3 rounded-xl overflow-hidden border-2 border-vender-gold/30 h-48 relative">
                 <img src={imagenPreview} alt="Preview" className="w-full h-full object-cover" />
+                <div className="absolute bottom-2 right-2 bg-green-500 text-white text-xs font-bold px-2 py-1 rounded">
+                  ✓ Lista para guardar
+                </div>
               </div>
-            )}
-          </div>
+            ) : (
+              <div className="mt-3 rounded-xl border-2 border-dashed border-gray-300 h-48 flex items-center justify-center bg-gray-50">
+                <div className="text-center">
+                  <span className="text-4xl opacity-30 block mb-2">🖼️</span>
+                  <p className="text-sm text-gray-400">Selecciona una imagen para ver la preview</p>
+                </div>
+              </div>
+            )}          </div>
 
           {/* Selector de categoría */}
           <div>
