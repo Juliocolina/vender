@@ -8,18 +8,18 @@ const RESERVED_SLUGS = [
 ];
 
 interface PageProps {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }
 
 export default async function TiendaPublicaPage({ params }: PageProps) {
-  const { slug } = params;
+  const { slug } = await params;
   
   // Verificar si es una ruta reservada
   if (RESERVED_SLUGS.includes(slug)) {
     notFound();
   }
 
-  const supabase = createServerClient();
+  const supabase = await createServerClient();
   
   // Obtener tienda por slug
   const { data: store, error } = await supabase
