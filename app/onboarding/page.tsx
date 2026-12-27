@@ -131,6 +131,24 @@ export default function OnboardingPage() {
       
       const formattedWhatsapp = `https://wa.me/${whatsapp.replace(/\+/g, '')}`;
 
+      // Verificar si existe perfil, si no, crearlo
+      const { data: perfilExistente } = await supabase
+        .from('perfiles')
+        .select('id')
+        .eq('id', user.id)
+        .single();
+
+      if (!perfilExistente) {
+        // Crear perfil si no existe
+        await supabase
+          .from('perfiles')
+          .insert([{
+            id: user.id,
+            email: user.email,
+            nombre: user.user_metadata?.full_name || null
+          }]);
+      }
+
       const { data: store, error: saveError } = await supabase
         .from('stores')
         .insert([{
@@ -170,10 +188,15 @@ export default function OnboardingPage() {
           throw saveError;
         }
       } else if (store) {
-        await supabase
+        const { error: updateError } = await supabase
           .from('perfiles')
           .update({ tienda_id: store.id })
           .eq('id', user.id);
+        
+        if (updateError) {
+          console.error('Error actualizando perfil:', updateError);
+          throw new Error('Tienda creada pero hubo un error al vincularla a tu cuenta. Contacta a soporte.');
+        }
       }
       
       router.push("/dashboard");
