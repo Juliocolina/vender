@@ -4,6 +4,7 @@ export interface Store {
   id: string
   user_id: string
   name: string
+  slug: string | null
   description: string | null
   logo_url: string | null
   whatsapp: string | null

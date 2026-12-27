@@ -183,6 +183,49 @@ function GeneralTab({ store, setStore, storeId, onSave, onStoreUpdate }: {
     <div className="space-y-6">
       <h2 className="text-lg font-bold text-vender-blue">Información General</h2>
       
+      {/* Sección de enlace público */}
+      {store.slug && (
+        <div className="bg-gradient-to-r from-vender-blue/5 to-vender-blue/10 rounded-xl p-4 border-2 border-vender-blue/20">
+          <p className="text-sm font-bold text-vender-blue mb-3">🔗 Tu tienda pública</p>
+          <div className="flex items-center gap-2 mb-3">
+            <div className="flex-1 bg-white rounded-lg px-3 py-2 border border-gray-200">
+              <span className="text-sm text-gray-700 break-all">vender.app/{store.slug}</span>
+            </div>
+          </div>
+          <div className="flex gap-2">
+            <button
+              onClick={() => {
+                navigator.clipboard.writeText(`https://vender.app/${store.slug}`);
+                alert('✓ Enlace copiado al portapapeles');
+              }}
+              className="flex-1 bg-white hover:bg-gray-50 text-vender-blue font-bold py-2 rounded-lg border-2 border-vender-blue transition-colors text-sm"
+            >
+              📋 Copiar enlace
+            </button>
+            <a
+              href={`/${store.slug}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex-1 bg-vender-gold hover:bg-[#b8962e] text-vender-blue font-bold py-2 rounded-lg transition-colors text-sm text-center"
+            >
+              👁️ Ver tienda
+            </a>
+          </div>
+          {store.whatsapp && (
+            <button
+              onClick={() => {
+                const mensaje = encodeURIComponent(`¡Hola! Mira mi catálogo aquí: https://vender.app/${store.slug}`);
+                window.open(`${store.whatsapp}?text=${mensaje}`, '_blank');
+              }}
+              className="w-full mt-2 bg-green-500 hover:bg-green-600 text-white font-bold py-2 rounded-lg transition-colors text-sm flex items-center justify-center gap-2"
+            >
+              <span>📱</span>
+              <span>Compartir en WhatsApp</span>
+            </button>
+          )}
+        </div>
+      )}
+      
       <div className="flex flex-col items-center gap-4">
         <div className="w-24 h-24 rounded-full bg-gray-100 border-2 border-dashed border-gray-300 flex items-center justify-center overflow-hidden">
           {store.logo_url ? (
@@ -506,12 +549,31 @@ function BannersTab({ storeId, categorias }: { storeId: string | null; categoria
 
 function RedesTab({ store, setStore, storeId, onStoreUpdate }: { store: Partial<Store>; setStore: (s: Partial<Store>) => void; storeId: string | null; onStoreUpdate?: (store: Partial<Store>) => void }) {
   const [saving, setSaving] = useState(false);
+  const [whatsappNumber, setWhatsappNumber] = useState('');
+
+  // Extraer número de WhatsApp al cargar
+  useEffect(() => {
+    if (store.whatsapp) {
+      const match = store.whatsapp.match(/wa\.me\/(\d+)/);
+      if (match) {
+        setWhatsappNumber(match[1]);
+      } else {
+        setWhatsappNumber(store.whatsapp);
+      }
+    }
+  }, [store.whatsapp]);
 
   const handleSave = async () => {
     if (!storeId) return;
     setSaving(true);
+    
+    // Construir URL de WhatsApp si hay número
+    const whatsappUrl = whatsappNumber.trim() 
+      ? `https://wa.me/${whatsappNumber.replace(/\D/g, '')}` 
+      : '';
+    
     const exito = await actualizarTienda(storeId, {
-      whatsapp: store.whatsapp,
+      whatsapp: whatsappUrl,
       tiktok: store.tiktok,
       instagram: store.instagram,
       facebook: store.facebook,
@@ -520,19 +582,13 @@ function RedesTab({ store, setStore, storeId, onStoreUpdate }: { store: Partial<
     
     if (exito) {
       alert('Redes sociales guardadas exitosamente');
-      onStoreUpdate?.(store);
+      onStoreUpdate?.({ ...store, whatsapp: whatsappUrl });
     } else {
       alert('Error al guardar');
     }
   };
 
   const redes = [
-    { 
-      key: "whatsapp" as const, 
-      label: "WhatsApp", 
-      color: "#25D366",
-      placeholder: "https://wa.me/584141234567",
-    },
     { 
       key: "instagram" as const, 
       label: "Instagram", 
@@ -558,6 +614,29 @@ function RedesTab({ store, setStore, storeId, onStoreUpdate }: { store: Partial<
       <h2 className="text-lg font-bold text-vender-blue">Redes Sociales</h2>
 
       <div className="grid gap-4">
+        {/* WhatsApp - Campo especial para número */}
+        <div className="flex items-center gap-4">
+          <div
+            className="w-12 h-12 rounded-xl flex items-center justify-center text-white"
+            style={{ backgroundColor: "#25D366" }}
+          >
+            <span className="text-lg">W</span>
+          </div>
+          <div className="flex-1">
+            <label className="block text-sm font-bold text-gray-700 mb-1">WhatsApp</label>
+            <input
+              type="tel"
+              value={whatsappNumber}
+              onChange={(e) => setWhatsappNumber(e.target.value.replace(/\D/g, ''))}
+              placeholder="584121234567"
+              maxLength={15}
+              className="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:border-vender-gold focus:outline-none transition-colors"
+            />
+            <p className="text-xs text-gray-500 mt-1">Solo números, ej: 584121234567</p>
+          </div>
+        </div>
+
+        {/* Otras redes sociales */}
         {redes.map((red) => (
           <div key={red.key} className="flex items-center gap-4">
             <div

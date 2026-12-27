@@ -211,7 +211,7 @@ export function MisProductos({ onBack }: { onBack: () => void }) {
     }
   };
 
-  // Subir desde galería (crear producto y abrir modal de edición)
+  // Subir desde galería (múltiples imágenes y crear productos)
   const handleSubirDesdeGaleria = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files || files.length === 0 || !storeId) return;
@@ -222,29 +222,37 @@ export function MisProductos({ onBack }: { onBack: () => void }) {
     }
 
     setSubiendo(true);
+    let creados = 0;
 
-    // Subir primera imagen y abrir modal
-    const file = files[0];
-    const imageUrl = await subirImagenProducto(file, storeId);
-    
-    if (imageUrl) {
-      // Crear producto temporal con datos básicos
-      const nuevoProducto = await crearProducto(storeId, {
-        name: file.name.replace(/\.[^/.]+$/, ""),
-        price: 0,
-        stock: 1,
-        image_url: imageUrl,
-        category_id: categoriaSeleccionada,
-      });
+    // Subir todas las imágenes y crear productos
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
+      const imageUrl = await subirImagenProducto(file, storeId);
+      
+      if (imageUrl) {
+        // Crear producto con datos básicos
+        const nuevoProducto = await crearProducto(storeId, {
+          name: file.name.replace(/\.[^/.]+$/, ""),
+          price: 0,
+          stock: 1,
+          image_url: imageUrl,
+          category_id: categoriaSeleccionada,
+        });
 
-      if (nuevoProducto) {
-        await cargarProductos();
-        // Abrir modal para editar
-        abrirModalEditar(nuevoProducto);
+        if (nuevoProducto) {
+          creados++;
+        }
       }
     }
 
     setSubiendo(false);
+    await cargarProductos();
+    
+    if (creados > 0) {
+      alert(`✅ ${creados} producto${creados > 1 ? 's' : ''} creado${creados > 1 ? 's' : ''} exitosamente\n\nPuedes editarlos para agregar nombre, precio y descripción`);
+    } else {
+      alert('❌ No se pudieron crear los productos');
+    }
   };
 
   const descargarPlantilla = () => {
@@ -460,9 +468,15 @@ export function MisProductos({ onBack }: { onBack: () => void }) {
                   </button>
 
                   {menuAbierto && !subiendo && (
-                    <div className="absolute right-0 mt-2 w-44 bg-white rounded-xl shadow-lg border border-gray-200 py-2 z-50">
+                    <div className="absolute right-0 mt-2 w-52 bg-white rounded-xl shadow-lg border border-gray-200 py-2 z-50">
                       <label className="block px-4 py-2.5 hover:bg-gray-50 cursor-pointer transition-colors">
-                        <span className="font-medium text-gray-700">Desde galería</span>
+                        <div className="flex items-center gap-2">
+                          <span className="text-lg">📷</span>
+                          <div>
+                            <span className="font-medium text-gray-700 block">Desde galería</span>
+                            <span className="text-xs text-gray-400">Múltiples fotos</span>
+                          </div>
+                        </div>
                         <input
                           type="file"
                           accept="image/*"
@@ -472,7 +486,13 @@ export function MisProductos({ onBack }: { onBack: () => void }) {
                         />
                       </label>
                       <label className="block px-4 py-2.5 hover:bg-gray-50 cursor-pointer transition-colors">
-                        <span className="font-medium text-gray-700">Importar Excel</span>
+                        <div className="flex items-center gap-2">
+                          <span className="text-lg">📊</span>
+                          <div>
+                            <span className="font-medium text-gray-700 block">Importar Excel</span>
+                            <span className="text-xs text-gray-400">Carga masiva</span>
+                          </div>
+                        </div>
                         <input
                           type="file"
                           accept=".xlsx,.xls,.csv"
@@ -484,7 +504,13 @@ export function MisProductos({ onBack }: { onBack: () => void }) {
                         onClick={() => { descargarPlantilla(); setMenuAbierto(false); }}
                         className="w-full text-left px-4 py-2.5 hover:bg-gray-50 transition-colors"
                       >
-                        <span className="font-medium text-gray-700">Descargar plantilla</span>
+                        <div className="flex items-center gap-2">
+                          <span className="text-lg">📥</span>
+                          <div>
+                            <span className="font-medium text-gray-700 block">Descargar plantilla</span>
+                            <span className="text-xs text-gray-400">Formato Excel</span>
+                          </div>
+                        </div>
                       </button>
                     </div>
                   )}
@@ -512,39 +538,12 @@ export function MisProductos({ onBack }: { onBack: () => void }) {
             ) : (
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
                 {productos.map((producto) => (
-                  <div
+                  <ProductoCard
                     key={producto.id}
-                    className="bg-white rounded-2xl border border-gray-200 overflow-hidden hover:shadow-lg transition-shadow group"
-                  >
-                    <div className="aspect-square bg-gray-100 relative overflow-hidden">
-                      {producto.image_url ? (
-                        <img src={producto.image_url} alt={producto.name} className="w-full h-full object-cover" />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center text-4xl opacity-40">📦</div>
-                      )}
-                      <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
-                        <button 
-                          onClick={() => abrirModalEditar(producto)}
-                          className="bg-white text-vender-blue p-2 rounded-lg hover:bg-gray-100"
-                        >
-                          ✏️
-                        </button>
-                        <button 
-                          onClick={() => handleEliminarProducto(producto.id)}
-                          className="bg-red-500 text-white p-2 rounded-lg hover:bg-red-600"
-                        >
-                          🗑️
-                        </button>
-                      </div>
-                    </div>
-                    <div className="p-3">
-                      <p className="font-bold text-gray-800 truncate">{producto.name}</p>
-                      <div className="flex items-center justify-between mt-1">
-                        <p className="text-vender-blue font-bold">${producto.price.toFixed(2)}</p>
-                        <span className="text-xs text-gray-500">{producto.stock} uds</span>
-                      </div>
-                    </div>
-                  </div>
+                    producto={producto}
+                    onEditar={abrirModalEditar}
+                    onEliminar={handleEliminarProducto}
+                  />
                 ))}
               </div>
             )}
@@ -671,6 +670,86 @@ export function MisProductos({ onBack }: { onBack: () => void }) {
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+// Componente de tarjeta de producto con menú para móvil
+function ProductoCard({ 
+  producto, 
+  onEditar, 
+  onEliminar 
+}: { 
+  producto: Producto;
+  onEditar: (producto: Producto) => void;
+  onEliminar: (id: string) => void;
+}) {
+  const [menuAbierto, setMenuAbierto] = useState(false);
+
+  return (
+    <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden hover:shadow-lg transition-shadow">
+      <div className="aspect-square bg-gray-100 relative overflow-hidden">
+        {producto.image_url ? (
+          <img src={producto.image_url} alt={producto.name} className="w-full h-full object-cover" />
+        ) : (
+          <div className="w-full h-full flex items-center justify-center text-4xl opacity-40">📦</div>
+        )}
+        
+        {/* Botón de 3 puntitos - Siempre visible */}
+        <div className="absolute top-2 right-2">
+          <button
+            onClick={() => setMenuAbierto(!menuAbierto)}
+            className="bg-white/90 backdrop-blur-sm text-gray-700 p-1.5 rounded-lg shadow-md hover:bg-white transition-colors"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" />
+            </svg>
+          </button>
+
+          {/* Menú desplegable */}
+          {menuAbierto && (
+            <>
+              {/* Overlay para cerrar */}
+              <div 
+                className="fixed inset-0 z-40" 
+                onClick={() => setMenuAbierto(false)}
+              />
+              
+              {/* Menú */}
+              <div className="absolute right-0 mt-1 w-32 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-50">
+                <button
+                  onClick={() => {
+                    setMenuAbierto(false);
+                    onEditar(producto);
+                  }}
+                  className="w-full text-left px-3 py-2 hover:bg-gray-50 transition-colors flex items-center gap-2"
+                >
+                  <span>✏️</span>
+                  <span className="text-sm font-medium text-gray-700">Editar</span>
+                </button>
+                <button
+                  onClick={() => {
+                    setMenuAbierto(false);
+                    onEliminar(producto.id);
+                  }}
+                  className="w-full text-left px-3 py-2 hover:bg-red-50 transition-colors flex items-center gap-2"
+                >
+                  <span>🗑️</span>
+                  <span className="text-sm font-medium text-red-600">Eliminar</span>
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+      
+      <div className="p-3">
+        <p className="font-bold text-gray-800 truncate">{producto.name}</p>
+        <div className="flex items-center justify-between mt-1">
+          <p className="text-vender-blue font-bold">${producto.price.toFixed(2)}</p>
+          <span className="text-xs text-gray-500">{producto.stock} uds</span>
+        </div>
+      </div>
     </div>
   );
 }
