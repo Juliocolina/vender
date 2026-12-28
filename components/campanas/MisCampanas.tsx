@@ -38,14 +38,11 @@ export function MisCampanas({ onBack }: { onBack: () => void }) {
 
   const archivoInputRef = useRef<HTMLInputElement>(null);
 
-  // Limpiar objectURL al desmontar o cambiar imagen
-  useEffect(() => {
-    return () => {
-      if (nuevaCampana.imagenUrl.startsWith("blob:")) {
-        URL.revokeObjectURL(nuevaCampana.imagenUrl);
-      }
-    };
-  }, [nuevaCampana.imagenUrl]);
+  // Limpiar formulario al cancelar
+  const limpiarFormulario = () => {
+    setNuevaCampana(estadoInicialCampana);
+    setErrorCampana(null);
+  };
 
   const calcularCosto = (dias: number) => (dias / 4) * 0.5;
 
@@ -53,18 +50,17 @@ export function MisCampanas({ onBack }: { onBack: () => void }) {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    // Limpiar preview anterior
-    if (nuevaCampana.imagenUrl.startsWith("blob:")) {
-      URL.revokeObjectURL(nuevaCampana.imagenUrl);
-    }
-
-    const previewUrl = URL.createObjectURL(file);
-    setErrorCampana(null);
-    setNuevaCampana((prev) => ({
-      ...prev,
-      imagenUrl: previewUrl,
-      imagenFile: file,
-    }));
+    // Usar FileReader para mejor compatibilidad en móvil
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      setErrorCampana(null);
+      setNuevaCampana((prev) => ({
+        ...prev,
+        imagenUrl: ev.target?.result as string,
+        imagenFile: file,
+      }));
+    };
+    reader.readAsDataURL(file);
     e.target.value = "";
   };
 
@@ -79,7 +75,7 @@ export function MisCampanas({ onBack }: { onBack: () => void }) {
         tipo: nuevaCampana.tipo,
         titulo: nuevaCampana.titulo.trim(),
         descripcion: nuevaCampana.descripcion.trim(),
-        imagenUrl: nuevaCampana.imagenUrl.startsWith("blob:") ? "" : nuevaCampana.imagenUrl,
+        imagenUrl: nuevaCampana.imagenUrl.startsWith("data:") ? "" : nuevaCampana.imagenUrl,
         imagenFile: nuevaCampana.imagenFile,
         destinoUrl: nuevaCampana.destinoUrl.trim(),
         tipoDestino: nuevaCampana.tipoDestino,
@@ -90,11 +86,6 @@ export function MisCampanas({ onBack }: { onBack: () => void }) {
         clics: 0,
         fechaInicio: new Date().toISOString().split("T")[0],
       });
-
-      // Limpiar objectURL antes de resetear
-      if (nuevaCampana.imagenUrl.startsWith("blob:")) {
-        URL.revokeObjectURL(nuevaCampana.imagenUrl);
-      }
       
       setNuevaCampana(estadoInicialCampana);
       setPaso(1);
