@@ -2,6 +2,8 @@
 
 import { useEffect, useState, useRef } from "react";
 import { toast } from "sonner";
+import { confirmAlert } from 'react-confirm-alert';
+import 'react-confirm-alert/src/react-confirm-alert.css';
 import { Historia } from "@/contexts/HistoriasContext";
 
 interface VisorHistoriasProps {
@@ -127,15 +129,28 @@ export function VisorHistorias({ historias, indiceInicial, esMia, onClose, onVis
           {esMia && (
             <button
               onClick={async () => {
-                if (confirm('¿Eliminar esta historia?')) {
-                  try {
-                    await onEliminar(historiaActual.id);
-                    onClose();
-                  } catch (error) {
-                    console.error('Error al eliminar historia:', error);
-                    toast.error('No se pudo eliminar la historia. Intenta de nuevo.');
-                  }
-                }
+                confirmAlert({
+                  title: 'Eliminar historia',
+                  message: '¿Estás seguro de que quieres eliminar esta historia?',
+                  buttons: [
+                    {
+                      label: 'Sí, eliminar',
+                      onClick: async () => {
+                        try {
+                          await onEliminar(historiaActual.id);
+                          onClose();
+                        } catch (error) {
+                          console.error('Error al eliminar historia:', error);
+                          toast.error('No se pudo eliminar la historia. Intenta de nuevo.');
+                        }
+                      }
+                    },
+                    {
+                      label: 'Cancelar',
+                      onClick: () => {}
+                    }
+                  ]
+                });
               }}
               className="text-white p-1.5 bg-black/30 hover:bg-red-500/80 rounded-full transition-colors ml-2 backdrop-blur-sm"
               title="Eliminar historia"

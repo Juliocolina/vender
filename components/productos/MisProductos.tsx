@@ -3,6 +3,8 @@
 import { useState, useRef, useEffect } from "react";
 import * as XLSX from "xlsx";
 import { toast } from "sonner";
+import { confirmAlert } from 'react-confirm-alert';
+import 'react-confirm-alert/src/react-confirm-alert.css';
 import { getUser } from "@/lib/supabase/auth";
 import {
   obtenerTiendaUsuario,
@@ -54,6 +56,11 @@ export function MisProductos({ onBack }: { onBack: () => void }) {
   const [imagenPreview, setImagenPreview] = useState('');
   const [imagenFile, setImagenFile] = useState<File | null>(null);
   const [guardando, setGuardando] = useState(false);
+
+  // Modal de categoría
+  const [modalCategoriaAbierto, setModalCategoriaAbierto] = useState(false);
+  const [nombreNuevaCategoria, setNombreNuevaCategoria] = useState('');
+  const [creandoCategoria, setCreandoCategoria] = useState(false);
 
   // Cargar datos iniciales
   useEffect(() => {
@@ -307,21 +314,43 @@ export function MisProductos({ onBack }: { onBack: () => void }) {
   };
 
   const handleEliminarProducto = async (productoId: string) => {
-    if (!confirm('¿Eliminar este producto?')) return;
-    
-    const exito = await eliminarProducto(productoId);
-    if (exito) {
-      await cargarProductos();
-    }
+    confirmAlert({
+      title: 'Eliminar producto',
+      message: '¿Estás seguro de que quieres eliminar este producto?',
+      buttons: [
+        {
+          label: 'Sí, eliminar',
+          onClick: async () => {
+            const exito = await eliminarProducto(productoId);
+            if (exito) {
+              await cargarProductos();
+            }
+          }
+        },
+        {
+          label: 'Cancelar',
+          onClick: () => {}
+        }
+      ]
+    });
   };
 
-  const handleCrearCategoria = async () => {
-    const nombre = prompt('Nombre de la categoría:');
-    if (!nombre || !storeId) return;
+  const handleCrearCategoria = () => {
+    setNombreNuevaCategoria('');
+    setModalCategoriaAbierto(true);
+  };
 
-    const nueva = await crearCategoria(storeId, nombre);
+  const confirmarCrearCategoria = async () => {
+    if (!nombreNuevaCategoria.trim() || !storeId) return;
+    
+    setCreandoCategoria(true);
+    const nueva = await crearCategoria(storeId, nombreNuevaCategoria);
+    setCreandoCategoria(false);
+    
     if (nueva) {
       setCategorias([...categorias, nueva]);
+      setModalCategoriaAbierto(false);
+      setNombreNuevaCategoria('');
     }
   };
 
@@ -663,6 +692,51 @@ export function MisProductos({ onBack }: { onBack: () => void }) {
                   onClick={() => setModalAbierto(false)}
                   className="px-4 py-3 border-2 border-gray-200 rounded-xl text-gray-600 font-bold hover:bg-gray-100"
                   disabled={guardando}
+                >
+                  Cancelar
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal de Nueva Categoría */}
+      {modalCategoriaAbierto && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl w-full max-w-sm">
+            <div className="p-4 border-b border-gray-200 flex items-center justify-between">
+              <h3 className="font-bold text-vender-blue">Nueva Categoría</h3>
+              <button
+                onClick={() => setModalCategoriaAbierto(false)}
+                className="text-gray-400 hover:text-gray-600"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="p-6">
+              <input
+                type="text"
+                value={nombreNuevaCategoria}
+                onChange={(e) => setNombreNuevaCategoria(e.target.value)}
+                placeholder="Nombre de la categoría"
+                className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-vender-gold focus:outline-none"
+                autoFocus
+              />
+
+              <div className="flex gap-2 mt-4">
+                <button
+                  onClick={confirmarCrearCategoria}
+                  disabled={creandoCategoria || !nombreNuevaCategoria.trim()}
+                  className="flex-1 bg-vender-gold text-vender-blue font-bold py-3 rounded-xl hover:bg-[#b8962e] transition-colors disabled:opacity-50"
+                >
+                  {creandoCategoria ? 'Creando...' : 'Crear'}
+                </button>
+                <button
+                  onClick={() => setModalCategoriaAbierto(false)}
+                  className="px-4 py-3 border-2 border-gray-200 rounded-xl text-gray-600 font-bold hover:bg-gray-100"
+                  disabled={creandoCategoria}
                 >
                   Cancelar
                 </button>

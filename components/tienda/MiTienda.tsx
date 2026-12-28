@@ -908,36 +908,40 @@ function CategoriasTab({ categorias, setCategorias, storeId }: {
               )}
               
               {editandoId === cat.id ? (
-                <>
+                <div className="flex-1 space-y-2">
                   <input
                     type="text"
                     value={nombreEditado}
                     onChange={(e) => setNombreEditado(e.target.value)}
-                    className="flex-1 px-3 py-1.5 rounded-lg border border-gray-200 focus:border-vender-gold focus:outline-none text-sm"
+                    className="w-full px-3 py-2 rounded-lg border border-gray-200 focus:border-vender-gold focus:outline-none text-sm"
                     autoFocus
                   />
-                  <label className="p-1.5 bg-gray-200 rounded-lg hover:bg-gray-300 cursor-pointer" title="Cambiar imagen">
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                    </svg>
-                    <input type="file" accept="image/*" className="hidden" onChange={handleImagenEditChange} />
-                  </label>
-                  <button
-                    onClick={() => guardarEdicion(cat.id)}
-                    disabled={actualizando}
-                    className="p-1.5 bg-green-500 text-white rounded-lg hover:bg-green-600 disabled:opacity-50"
-                    title="Guardar"
-                  >
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                    </svg>
-                  </button>
-                  <button onClick={cancelarEdicion} className="p-1.5 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400" title="Cancelar">
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                  </button>
-                </>
+                  <div className="flex gap-2">
+                    <label className="flex-1 flex items-center justify-center gap-2 p-2 bg-gray-200 rounded-lg hover:bg-gray-300 cursor-pointer text-sm text-gray-700">
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                      </svg>
+                      <span>Imagen</span>
+                      <input type="file" accept="image/*" className="hidden" onChange={handleImagenEditChange} />
+                    </label>
+                    <button
+                      onClick={() => guardarEdicion(cat.id)}
+                      disabled={actualizando}
+                      className="flex-1 flex items-center justify-center gap-2 p-2 bg-green-500 text-white rounded-lg hover:bg-green-600 disabled:opacity-50 text-sm font-medium"
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                      </svg>
+                      <span>Guardar</span>
+                    </button>
+                    <button onClick={cancelarEdicion} className="flex-1 flex items-center justify-center gap-2 p-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400 text-sm font-medium">
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                      </svg>
+                      <span>Cancelar</span>
+                    </button>
+                  </div>
+                </div>
               ) : (
                 <>
                   <div className="flex-1">
