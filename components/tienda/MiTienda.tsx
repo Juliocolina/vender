@@ -2,6 +2,8 @@
 
 import { toast } from "sonner";
 import { useState, useEffect } from "react";
+import { confirmAlert } from 'react-confirm-alert';
+import 'react-confirm-alert/src/react-confirm-alert.css';
 import { getUser } from "@/lib/supabase/auth";
 import { obtenerMiTienda, actualizarTienda, subirLogoTienda, Store } from "@/lib/supabase/tienda";
 import { obtenerCategorias, crearCategoria, actualizarCategoria, eliminarCategoria, subirImagenCategoria, Categoria as CategoriaDB } from "@/lib/supabase/productos";
@@ -372,14 +374,27 @@ function BannersTab({ storeId, categorias }: { storeId: string | null; categoria
   };
 
   const handleEliminarBanner = async (bannerId: string) => {
-    if (!confirm('¿Eliminar este banner?')) return;
-
-    const exito = await eliminarBanner(bannerId);
-    if (exito) {
-      setBanners(banners.filter(b => b.id !== bannerId));
-    } else {
-      toast.error('Error al eliminar el banner');
-    }
+    confirmAlert({
+      title: 'Eliminar banner',
+      message: '¿Estás seguro de que quieres eliminar este banner?',
+      buttons: [
+        {
+          label: 'Sí, eliminar',
+          onClick: async () => {
+            const exito = await eliminarBanner(bannerId);
+            if (exito) {
+              setBanners(banners.filter(b => b.id !== bannerId));
+            } else {
+              toast.error('Error al eliminar el banner');
+            }
+          }
+        },
+        {
+          label: 'Cancelar',
+          onClick: () => {}
+        }
+      ]
+    });
   };
 
   const categoriaNombre = (id: string) => {
@@ -793,13 +808,27 @@ function CategoriasTab({ categorias, setCategorias, storeId }: {
   };
 
   const handleEliminar = async (categoriaId: string) => {
-    if (!confirm('¿Eliminar esta categoría?')) return;
-    const exito = await eliminarCategoria(categoriaId);
-    if (exito) {
-      setCategorias(categorias.filter(c => c.id !== categoriaId));
-    } else {
-      toast.error('Error al eliminar la categoría');
-    }
+    confirmAlert({
+      title: 'Eliminar categoría',
+      message: '¿Estás seguro de que quieres eliminar esta categoría? Los productos asociados quedarán sin categoría.',
+      buttons: [
+        {
+          label: 'Sí, eliminar',
+          onClick: async () => {
+            const exito = await eliminarCategoria(categoriaId);
+            if (exito) {
+              setCategorias(categorias.filter(c => c.id !== categoriaId));
+            } else {
+              toast.error('Error al eliminar la categoría');
+            }
+          }
+        },
+        {
+          label: 'Cancelar',
+          onClick: () => {}
+        }
+      ]
+    });
   };
   
   return (

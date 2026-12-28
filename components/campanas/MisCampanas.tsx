@@ -233,16 +233,31 @@ export function MisCampanas({ onBack }: { onBack: () => void }) {
                     onChange={handleImagenChange}
                     className="hidden"
                   />
-                  <button
-                    onClick={() => archivoInputRef.current?.click()}
-                    className="w-full px-4 py-8 border-2 border-dashed border-gray-300 rounded-xl hover:border-vender-gold transition-colors text-gray-500"
-                  >
-                    {nuevaCampana.imagenUrl ? (
-                      <img src={nuevaCampana.imagenUrl} alt="Preview" className="w-full h-32 object-cover rounded-lg mx-auto" />
-                    ) : (
-                      <span>📤 Subir imagen</span>
-                    )}
-                  </button>
+                  
+                  {nuevaCampana.imagenUrl ? (
+                    <div className="rounded-xl overflow-hidden border-2 border-vender-gold/30 h-48 relative">
+                      <img src={nuevaCampana.imagenUrl} alt="Preview" className="w-full h-full object-cover" />
+                      <div className="absolute bottom-2 right-2 bg-green-500 text-white text-xs font-bold px-2 py-1 rounded">
+                        ✓ Lista para guardar
+                      </div>
+                      <button
+                        onClick={() => archivoInputRef.current?.click()}
+                        className="absolute top-2 right-2 bg-white/90 hover:bg-white px-3 py-1 rounded-lg text-sm font-medium text-gray-700 transition-colors"
+                      >
+                        Cambiar
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      onClick={() => archivoInputRef.current?.click()}
+                      className="w-full rounded-xl border-2 border-dashed border-gray-300 h-48 flex items-center justify-center bg-gray-50 hover:border-vender-gold transition-colors"
+                    >
+                      <div className="text-center">
+                        <span className="text-4xl opacity-30 block mb-2">📤</span>
+                        <p className="text-sm text-gray-400">Subir imagen</p>
+                      </div>
+                    </button>
+                  )}
                 </div>
 
                 <div>
