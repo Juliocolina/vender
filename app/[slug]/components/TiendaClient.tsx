@@ -2,10 +2,11 @@
 
 import { useState, useEffect } from 'react';
 import { CartProvider, useCart } from '../context/CartContext';
-import { TopBar } from './TopBar';
 import { PromotionalBanners } from './PromotionalBanners';
 import { CartDrawer } from './CartDrawer';
 import { StickyBannerFooter } from '@/components/campanas/StickyBannerFooter';
+import { Historias } from '@/components/historias/Historias';
+import { Logo } from '@/components/Logo';
 
 interface Category {
   id: string;
@@ -66,7 +67,7 @@ function TiendaContent({ store, categories, products, banners }: Omit<TiendaClie
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [addedFeedback, setAddedFeedback] = useState(false);
-  const { addItem } = useCart();
+  const { addItem, itemCount } = useCart();
 
   // Flag temporal para ocultar banners promocionales mientras se refina la estética
   const showBanners = false;
@@ -142,32 +143,82 @@ function TiendaContent({ store, categories, products, banners }: Omit<TiendaClie
     return categories.find((c) => c.id === categoryId)?.name || '';
   };
 
+  // Items del sidebar
+  const sidebarItems = [
+    { id: 'destacados' as const, icon: '⭐', label: 'Destacados' },
+    { id: 'categorias' as const, icon: '🏷️', label: 'Categorías' },
+    { id: 'promociones' as const, icon: '🎁', label: 'Promociones' },
+    { id: 'perfil' as const, icon: '👤', label: 'Perfil' },
+  ];
+
   return (
-    <div className="min-h-screen bg-gray-50 pb-28">
-      {/* Header fijo */}
-      <TopBar
-        storeName={store.name}
-        storeLogo={store.logo_url}
-        storeDescription={store.description}
-        onCartClick={() => setIsCartOpen(true)}
-      />
+    <div className="min-h-screen bg-gray-50 overflow-x-hidden pb-28">
+      {/* Sidebar fijo en PC - FUERA del flujo del contenido */}
+      <aside className="fixed left-0 top-0 h-full w-56 lg:w-64 bg-vender-dark border-r border-white/10 p-4 lg:p-6 hidden md:flex flex-col z-20">
+        {/* Logo VENDER */}
+        <div className="h-8 mb-6 lg:mb-8">
+          <Logo className="text-white" />
+        </div>
+        
+        {/* Menú de navegación */}
+        <nav className="flex-1 space-y-1 overflow-y-auto">
+          {sidebarItems.map((item) => (
+            <button
+              key={item.id}
+              onClick={() => setActiveTab(item.id)}
+              className={`w-full flex items-center gap-3 p-2.5 lg:p-3 text-sm transition-colors rounded-lg ${
+                activeTab === item.id
+                  ? 'bg-vender-gold/20 text-vender-gold'
+                  : 'text-gray-300 hover:text-vender-gold hover:bg-white/5'
+              }`}
+            >
+              <span className="text-lg">{item.icon}</span>
+              <span className="font-bold text-xs tracking-wider uppercase">{item.label}</span>
+            </button>
+          ))}
+        </nav>
+      </aside>
 
-      {/* Contenido principal compactado para alcance a una mano en móvil y PC */}
-      <main className="pt-20 max-w-4xl mx-auto px-3 sm:px-4 space-y-3 lg:min-h-[calc(100vh-7rem)] lg:flex lg:flex-col lg:justify-between">
-        <div className="space-y-3">
-          {/* Banner promocional - temporalmente oculto */}
-          {showBanners && (
-            <PromotionalBanners
-              banners={banners}
-              onCategoryClick={(catId) => {
-                setSelectedCategory(catId || null);
-                setActiveTab('categorias');
-              }}
-            />
-          )}
+      {/* Área principal con margen para sidebar en PC */}
+      <div className="md:ml-56 lg:ml-64 flex flex-col min-h-screen">
+        {/* Header sticky con efecto glass */}
+        <header className="sticky top-0 z-30 px-3 sm:px-4 py-2.5 flex flex-col gap-2 w-full shadow-xl overflow-hidden">
+          <div className="glass-overlay glass-effect border-b"></div>
+          
+          {/* Primera línea: Logo VENDER (izq) | Carrito (der) */}
+          <div className="relative z-10 flex items-center justify-between w-full">
+            {/* Logo VENDER */}
+            <div className="h-6">
+              <Logo className="text-white" showText={true} />
+            </div>
+            
+            {/* Carrito */}
+            <button
+              onClick={() => setIsCartOpen(true)}
+              className="relative p-2.5 bg-vender-gold text-vender-blue rounded-xl hover:bg-vender-gold/90 transition-colors"
+              aria-label="Carrito"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+              </svg>
+              {itemCount > 0 && (
+                <span className="absolute -top-1 -right-1 w-5 h-5 bg-white text-vender-blue text-xs font-bold rounded-full flex items-center justify-center">
+                  {itemCount}
+                </span>
+              )}
+            </button>
+          </div>
+          
+          {/* Segunda línea: Historias */}
+          <div className="relative z-10 w-full overflow-hidden">
+            <Historias />
+          </div>
+        </header>
 
-          {/* Control segmentado: Destacados / Categorías / Promociones / Perfil */}
-          <div className="flex gap-1 p-1 bg-slate-200/80 rounded-xl overflow-x-auto scrollbar-hide" style={{ scrollbarWidth: 'none' }}>
+        {/* Contenido principal */}
+        <div className="flex-1 w-full px-3 sm:px-4 pt-3 max-w-4xl mx-auto">
+          {/* Control segmentado MÓVIL - visible solo en móvil */}
+          <div className="flex gap-1 p-1 bg-slate-200/80 rounded-xl overflow-x-auto scrollbar-hide md:hidden mb-3" style={{ scrollbarWidth: 'none' }}>
             <button
               type="button"
               onClick={() => setActiveTab('destacados')}
@@ -177,9 +228,7 @@ function TiendaContent({ store, categories, products, banners }: Omit<TiendaClie
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" />
-              </svg>
+              <span>⭐</span>
               <span>Destacados</span>
             </button>
             <button
@@ -191,9 +240,7 @@ function TiendaContent({ store, categories, products, banners }: Omit<TiendaClie
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
-              </svg>
+              <span>🏷️</span>
               <span>Categorías</span>
             </button>
             <button
@@ -205,9 +252,7 @@ function TiendaContent({ store, categories, products, banners }: Omit<TiendaClie
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
-              </svg>
+              <span>🎁</span>
               <span>Promociones</span>
             </button>
             <button
@@ -219,12 +264,21 @@ function TiendaContent({ store, categories, products, banners }: Omit<TiendaClie
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-              </svg>
+              <span>👤</span>
               <span>Perfil</span>
             </button>
           </div>
+
+          {/* Banner promocional - temporalmente oculto */}
+          {showBanners && (
+            <PromotionalBanners
+              banners={banners}
+              onCategoryClick={(catId) => {
+                setSelectedCategory(catId || null);
+                setActiveTab('categorias');
+              }}
+            />
+          )}
 
           {/* Promociones (Banners) */}
           {activeTab === 'promociones' && (
@@ -403,84 +457,84 @@ function TiendaContent({ store, categories, products, banners }: Omit<TiendaClie
               </div>
             </div>
           )}
+
+          {/* Carrusel horizontal de burbujas circulares (visible solo en destacados y categorías) */}
+          {(activeTab === 'destacados' || activeTab === 'categorias') && (
+            <section className="pt-3">
+              <div className="flex items-center justify-between mb-2">
+                <h3 className="text-xs sm:text-sm font-bold text-slate-700">
+                  {isCategoriesTab
+                    ? `Categorías${activeCategoryId ? ` • ${getCategoryName(activeCategoryId)}` : ''}`
+                    : 'Top 10 Destacados'}
+                </h3>
+                <span className="text-[11px] text-slate-400">Desliza →</span>
+              </div>
+
+              <div
+                className="flex gap-3 overflow-x-auto pb-2 snap-x snap-mandatory"
+                style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+              >
+                {circleItems.map((item) => {
+                  const isSelected = isCategoriesTab
+                    ? activeCategoryId === item.id
+                    : heroProduct?.id === item.id;
+
+                  const itemPrice = 'price' in item ? item.price : undefined;
+                  const categoryCount = isCategoriesTab
+                    ? products.filter((p) => p.category_id === item.id).length
+                    : undefined;
+
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
+                        if (isCategoriesTab) {
+                          const catId = item.id;
+                          setSelectedCategory(catId);
+                          const firstProduct = products.find((p) => p.category_id === catId) || null;
+                          setSelectedProduct(firstProduct);
+                        } else {
+                          setSelectedProduct(item as Product);
+                        }
+                      }}
+                      className={`shrink-0 w-18 sm:w-22 flex flex-col items-center gap-1.5 snap-start transition-opacity ${
+                        isSelected ? 'opacity-100' : 'opacity-75 hover:opacity-100'
+                      }`}
+                    >
+                      <div
+                        className={`w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-white p-1.5 flex items-center justify-center overflow-hidden border-2 transition-all ${
+                          isSelected
+                            ? 'border-vender-gold ring-2 ring-vender-gold/35 scale-[1.03]'
+                            : 'border-slate-200'
+                        }`}
+                      >
+                        {item.image_url ? (
+                          <img
+                            src={item.image_url}
+                            alt={item.name}
+                            className="w-full h-full object-contain rounded-full"
+                          />
+                        ) : (
+                          <span className="text-xl opacity-50">{isCategoriesTab ? '🗂️' : '📦'}</span>
+                        )}
+                      </div>
+                      <p className="text-[11px] font-medium text-slate-700 text-center line-clamp-1 w-full">
+                        {item.name}
+                      </p>
+                      {typeof itemPrice === 'number' ? (
+                        <p className="text-[11px] font-bold text-vender-blue">${itemPrice.toFixed(2)}</p>
+                      ) : (
+                        <p className="text-[10px] text-slate-500">{categoryCount} prod.</p>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          )}
         </div>
-
-        {/* Carrusel horizontal de burbujas circulares (visible solo en destacados y categorías) */}
-        {(activeTab === 'destacados' || activeTab === 'categorias') && (
-          <section className="pt-1">
-          <div className="flex items-center justify-between mb-2">
-            <h3 className="text-xs sm:text-sm font-bold text-slate-700">
-              {isCategoriesTab
-                ? `Categorías${activeCategoryId ? ` • ${getCategoryName(activeCategoryId)}` : ''}`
-                : 'Top 10 Destacados'}
-            </h3>
-            <span className="text-[11px] text-slate-400">Desliza →</span>
-          </div>
-
-          <div
-            className="flex gap-3 overflow-x-auto pb-2 snap-x snap-mandatory"
-            style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
-          >
-            {circleItems.map((item) => {
-              const isSelected = isCategoriesTab
-                ? activeCategoryId === item.id
-                : heroProduct?.id === item.id;
-
-              const itemPrice = 'price' in item ? item.price : undefined;
-              const categoryCount = isCategoriesTab
-                ? products.filter((p) => p.category_id === item.id).length
-                : undefined;
-
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => {
-                    if (isCategoriesTab) {
-                      const catId = item.id;
-                      setSelectedCategory(catId);
-                      const firstProduct = products.find((p) => p.category_id === catId) || null;
-                      setSelectedProduct(firstProduct);
-                    } else {
-                      setSelectedProduct(item as Product);
-                    }
-                  }}
-                  className={`shrink-0 w-18 sm:w-22 flex flex-col items-center gap-1.5 snap-start transition-opacity ${
-                    isSelected ? 'opacity-100' : 'opacity-75 hover:opacity-100'
-                  }`}
-                >
-                  <div
-                    className={`w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-white p-1.5 flex items-center justify-center overflow-hidden border-2 transition-all ${
-                      isSelected
-                        ? 'border-vender-gold ring-2 ring-vender-gold/35 scale-[1.03]'
-                        : 'border-slate-200'
-                    }`}
-                  >
-                    {item.image_url ? (
-                      <img
-                        src={item.image_url}
-                        alt={item.name}
-                        className="w-full h-full object-contain rounded-full"
-                      />
-                    ) : (
-                      <span className="text-xl opacity-50">{isCategoriesTab ? '🗂️' : '📦'}</span>
-                    )}
-                  </div>
-                  <p className="text-[11px] font-medium text-slate-700 text-center line-clamp-1 w-full">
-                    {item.name}
-                  </p>
-                  {typeof itemPrice === 'number' ? (
-                    <p className="text-[11px] font-bold text-vender-blue">${itemPrice.toFixed(2)}</p>
-                  ) : (
-                    <p className="text-[10px] text-slate-500">{categoryCount} prod.</p>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-          </section>
-        )}
-      </main>
+      </div>
 
       {/* Carrito */}
       <CartDrawer

@@ -1,7 +1,6 @@
 import { createServerClient } from '@/lib/supabase/server';
 import { notFound } from 'next/navigation';
 import { TiendaClient } from './components/TiendaClient';
-import { CampanasProvider } from '@/contexts/CampanasContext';
 
 // Rutas reservadas que no son tiendas
 const RESERVED_SLUGS = [
@@ -75,14 +74,12 @@ export default async function TiendaPublicaPage({ params }: PageProps) {
   }));
 
   return (
-    <CampanasProvider>
-      <TiendaClient
-        store={store}
-        categories={categories}
-        products={productsResult.data || []}
-        campanas={campanasResult.data || []}
-        banners={banners}
-      />
-    </CampanasProvider>
+    <TiendaClient
+      store={store}
+      categories={categories}
+      products={productsResult.data || []}
+      campanas={campanasResult.data || []}
+      banners={banners}
+    />
   );
 }

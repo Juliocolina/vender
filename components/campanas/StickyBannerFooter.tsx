@@ -3,17 +3,17 @@
 import { useEffect, useState } from "react";
 import { useCampanas, tiposDestinoConfig } from "@/contexts/CampanasContext";
 
-// Icons as SVG components
+// Iconos SVG puros
 const EyeIcon = () => (
-  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4 text-gray-300">
-    <path strokeLinecap="round" strokeLinejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z" />
-    <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+  <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4 text-gray-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+    <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+    <path strokeLinecap="round" strokeLinejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
   </svg>
 );
 
-const XMarkIcon = () => (
-  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-6 h-6 text-white">
-    <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
+const XIcon = () => (
+  <svg xmlns="http://www.w3.org/2000/svg" className="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+    <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
   </svg>
 );
 
@@ -38,7 +38,7 @@ export function StickyBannerFooter() {
     return () => clearInterval(intervalo);
   }, [campanasActivas.length]);
 
-  // Indicadores de progreso
+  // Barra de progreso
   const [progreso, setProgreso] = useState(0);
 
   useEffect(() => {
@@ -148,7 +148,7 @@ export function StickyBannerFooter() {
         <div className="flex items-center gap-2">
           <button
             onClick={() => setModalImagen(true)}
-            className="p-2 rounded-full hover:bg-gray-700 transition-colors"
+            className="p-2 rounded-full hover:bg-gray-700 transition-colors flex items-center gap-1.5"
             title="Ver publicidad"
           >
             <EyeIcon />
@@ -161,15 +161,14 @@ export function StickyBannerFooter() {
             {destConfig.label}
           </button>
 
-          {/* Indicadores de carrusel */}
+          {/* Indicadores fijos decorativos (3 puntitos) */}
           {campanasActivas.length > 1 && (
             <div className="flex gap-1 ml-2">
-              {campanasActivas.map((_, i) => (
-                <button
+              {[0, 1, 2].map((i) => (
+                <div
                   key={i}
-                  onClick={() => setIndiceActual(i)}
                   className={`w-1.5 h-1.5 rounded-full transition-all ${
-                    i === indiceActual ? "bg-vender-gold w-3" : "bg-gray-500"
+                    i === indiceActual % 3 ? "bg-vender-gold" : "bg-gray-500"
                   }`}
                 />
               ))}
@@ -188,7 +187,7 @@ export function StickyBannerFooter() {
             onClick={() => setModalImagen(false)}
             className="absolute top-4 right-4 p-2 rounded-full bg-white/10 hover:bg-white/20 transition-colors"
           >
-            <XMarkIcon />
+            <XIcon />
           </button>
           <img
             src={campanaActual.imagenUrl}
