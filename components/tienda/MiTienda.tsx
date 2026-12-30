@@ -61,9 +61,9 @@ export function MiTienda({ onBack, onStoreUpdate }: { onBack: () => void; onStor
 
   return (
     <div className="flex-1 overflow-y-auto flex flex-col pb-24">
-      <div className="px-4 sm:px-6 lg:px-8 py-6">
+      <div className="max-w-4xl mx-auto w-full px-4 sm:px-6 py-6 space-y-6">
         {/* Header con botón volver */}
-        <div className="flex items-center gap-4 mb-6">
+        <div className="flex items-center gap-4">
           <button
             onClick={onBack}
             className="p-2 hover:bg-gray-100 rounded-xl transition-colors text-gray-600"
@@ -73,41 +73,34 @@ export function MiTienda({ onBack, onStoreUpdate }: { onBack: () => void; onStor
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
             </svg>
           </button>
-          <div>
-            <h1 className="text-2xl font-black text-vender-blue">Mi Tienda</h1>
-          </div>
+          <h1 className="text-2xl font-black text-vender-blue">Mi Tienda</h1>
         </div>
 
-        {/* Tabs */}
-        <div className="flex gap-2 overflow-x-auto pb-4 mb-4 pt-1 px-1 -mx-1" style={{ scrollbarWidth: "none" }}>
+        {/* Tabs - Segmented Control */}
+        <div className="bg-gray-100 p-1 rounded-xl flex gap-1">
           {tabs.map((tab) => (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold whitespace-nowrap transition-all duration-300 ease-in-out ${
+              className={`flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold transition-all ${
                 activeTab === tab.id
-                  ? "bg-white text-vender-blue border-b-2 border-vender-blue/30"
-                  : "bg-gray-100 text-gray-500 hover:bg-gray-200"
+                  ? "bg-white text-vender-blue border border-slate-200"
+                  : "text-gray-500 hover:text-gray-700"
               }`}
-              style={
-                activeTab === tab.id
-                  ? { boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)' }
-                  : {}
-              }
             >
               <span>{tab.icon}</span>
-              <span>{tab.label}</span>
+              <span className="hidden sm:inline">{tab.label}</span>
             </button>
           ))}
         </div>
 
         {/* Contenido */}
         {loading ? (
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-12 flex items-center justify-center">
+          <div className="bg-white rounded-2xl border border-slate-200 p-12 flex items-center justify-center">
             <div className="w-8 h-8 border-2 border-gray-300 border-t-vender-blue rounded-full animate-spin" />
           </div>
         ) : (
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
+          <>
             {activeTab === "general" && (
               <GeneralTab
                 store={store}
@@ -120,7 +113,7 @@ export function MiTienda({ onBack, onStoreUpdate }: { onBack: () => void; onStor
             {activeTab === "banners" && <BannersTab storeId={storeId} categorias={categorias} />}
             {activeTab === "redes" && <RedesTab store={store} setStore={setStore} storeId={storeId} onStoreUpdate={onStoreUpdate} />}
             {activeTab === "categorias" && <CategoriasTab categorias={categorias} setCategorias={setCategorias} storeId={storeId} />}
-          </div>
+          </>
         )}
       </div>
     </div>
@@ -184,116 +177,129 @@ function GeneralTab({ store, setStore, storeId, onSave, onStoreUpdate }: {
 
   return (
     <div className="space-y-6">
-      <h2 className="text-lg font-bold text-vender-blue">Información General</h2>
-      
-      {/* Sección de enlace público */}
-      {store.slug && (
-        <div className="bg-gradient-to-r from-vender-blue/5 to-vender-blue/10 rounded-xl p-4 border-2 border-vender-blue/20">
-          <p className="text-sm font-bold text-vender-blue mb-3">🔗 Tu tienda pública</p>
-          <div className="flex items-center gap-2 mb-3">
-            <div className="flex-1 bg-white rounded-lg px-3 py-2 border border-gray-200">
-              <span className="text-sm text-gray-700 break-all">{process.env.NEXT_PUBLIC_SITE_URL || 'https://vender-nine.vercel.app'}/{store.slug}</span>
+      {/* Card: Información General */}
+      <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-5">
+        <h2 className="text-lg font-bold text-vender-blue">Información General</h2>
+        
+        {/* Sección de enlace público */}
+        {store.slug && (
+          <div className="space-y-3">
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                readOnly
+                value={`${process.env.NEXT_PUBLIC_SITE_URL || 'https://vender-nine.vercel.app'}/${store.slug}`}
+                className="flex-1 px-4 py-2.5 rounded-lg border border-slate-200 bg-slate-50 text-sm text-gray-700"
+              />
+              <button
+                onClick={() => {
+                  navigator.clipboard.writeText(`${process.env.NEXT_PUBLIC_SITE_URL || 'https://vender-nine.vercel.app'}/${store.slug}`);
+                  toast.success('Enlace copiado');
+                }}
+                className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-gray-700 font-semibold rounded-lg transition-colors text-sm whitespace-nowrap"
+              >
+                Copiar
+              </button>
+            </div>
+            
+            <div className="flex gap-2">
+              <a
+                href={`/${store.slug}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex-1 text-center px-4 py-2 border-2 border-vender-gold text-vender-blue font-semibold rounded-lg hover:bg-vender-gold/10 transition-colors text-sm"
+              >
+                Ver tienda
+              </a>
+              {store.whatsapp && (
+                <button
+                  onClick={() => {
+                    const mensaje = encodeURIComponent(`¡Hola! Mira mi catálogo aquí: ${process.env.NEXT_PUBLIC_SITE_URL || 'https://vender-nine.vercel.app'}/${store.slug}`);
+                    window.open(`${store.whatsapp}?text=${mensaje}`, '_blank');
+                  }}
+                  className="flex-1 px-4 py-2 bg-green-500 hover:bg-green-600 text-white font-semibold rounded-lg transition-colors text-sm flex items-center justify-center gap-2"
+                >
+                  <span>WhatsApp</span>
+                </button>
+              )}
             </div>
           </div>
-          <div className="flex gap-2">
-            <button
-              onClick={() => {
-                navigator.clipboard.writeText(`${process.env.NEXT_PUBLIC_SITE_URL || 'https://vender-nine.vercel.app'}/${store.slug}`);
-                toast.success('Enlace copiado al portapapeles');
-              }}
-              className="flex-1 bg-white hover:bg-gray-50 text-vender-blue font-bold py-2 rounded-lg border-2 border-vender-blue transition-colors text-sm"
-            >
-              📋 Copiar enlace
-            </button>
-            <a
-              href={`/${store.slug}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex-1 bg-vender-gold hover:bg-[#b8962e] text-vender-blue font-bold py-2 rounded-lg transition-colors text-sm text-center"
-            >
-              👁️ Ver tienda
-            </a>
+        )}
+        
+        {/* Formulario de identidad en 2 columnas */}
+        <div className="md:grid md:grid-cols-12 gap-6">
+          {/* Columna izquierda: Logo */}
+          <div className="md:col-span-4 flex flex-col items-center gap-3">
+            <div className="w-24 h-24 rounded-full bg-gray-100 ring-4 ring-vender-gold/25 flex items-center justify-center overflow-hidden">
+              {store.logo_url ? (
+                <img src={store.logo_url} alt="Logo" className="w-full h-full object-cover" />
+              ) : (
+                <span className="text-4xl text-gray-400">🏪</span>
+              )}
+            </div>
+            <label className="cursor-pointer bg-slate-100 hover:bg-slate-200 px-4 py-2 rounded-lg text-sm font-medium text-gray-700 transition-colors">
+              {subiendoLogo ? 'Subiendo...' : 'Cambiar logo'}
+              <input 
+                type="file" 
+                accept="image/*" 
+                className="hidden" 
+                onChange={handleSubirLogo}
+                disabled={subiendoLogo}
+              />
+            </label>
           </div>
-          {store.whatsapp && (
-            <button
-              onClick={() => {
-                const mensaje = encodeURIComponent(`¡Hola! Mira mi catálogo aquí: ${process.env.NEXT_PUBLIC_SITE_URL || 'https://vender-nine.vercel.app'}/${store.slug}`);
-                window.open(`${store.whatsapp}?text=${mensaje}`, '_blank');
-              }}
-              className="w-full mt-2 bg-green-500 hover:bg-green-600 text-white font-bold py-2 rounded-lg transition-colors text-sm flex items-center justify-center gap-2"
-            >
-              <span>📱</span>
-              <span>Compartir en WhatsApp</span>
-            </button>
-          )}
-        </div>
-      )}
-      
-      <div className="flex flex-col items-center gap-4">
-        <div className="w-24 h-24 rounded-full bg-gray-100 border-2 border-dashed border-gray-300 flex items-center justify-center overflow-hidden">
-          {store.logo_url ? (
-            <img src={store.logo_url} alt="Logo" className="w-full h-full object-cover" />
-          ) : (
-            <span className="text-4xl text-gray-400">🏪</span>
-          )}
-        </div>
-        <label className="cursor-pointer bg-gray-100 hover:bg-gray-200 px-4 py-2 rounded-lg text-sm font-medium text-gray-700 transition-colors">
-          {subiendoLogo ? 'Subiendo...' : 'Subir Logo'}
-          <input 
-            type="file" 
-            accept="image/*" 
-            className="hidden" 
-            onChange={handleSubirLogo}
-            disabled={subiendoLogo}
-          />
-        </label>
-      </div>
 
-      <div className="grid gap-4">
-        <div>
-          <label className="block text-sm font-bold text-gray-700 mb-1.5">Nombre de la tienda *</label>
-          <input
-            type="text"
-            value={store.name || ""}
-            onChange={(e) => setStore({ ...store, name: e.target.value })}
-            placeholder="Mi Tienda Increíble"
-            className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-vender-gold focus:outline-none transition-colors"
-          />
-        </div>
-        <div>
-          <label className="block text-sm font-bold text-gray-700 mb-1.5">Descripción</label>
-          <textarea
-            value={store.description || ""}
-            onChange={(e) => setStore({ ...store, description: e.target.value })}
-            placeholder="Describe tu tienda..."
-            rows={4}
-            className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-vender-gold focus:outline-none transition-colors resize-none"
-          />
-        </div>
-        <div>
-          <label className="block text-sm font-bold text-gray-700 mb-1.5">Sitio Web</label>
-          <input
-            type="url"
-            value={store.website || ""}
-            onChange={(e) => setStore({ ...store, website: e.target.value })}
-            placeholder="https://mitienda.com"
-            className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-vender-gold focus:outline-none transition-colors"
-          />
+          {/* Columna derecha: Formulario */}
+          <div className="md:col-span-8 space-y-4">
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 mb-1.5">Nombre de la tienda *</label>
+              <input
+                type="text"
+                value={store.name || ""}
+                onChange={(e) => setStore({ ...store, name: e.target.value })}
+                placeholder="Mi Tienda Increíble"
+                className="w-full px-4 py-2.5 rounded-lg border border-slate-200 focus:border-vender-gold focus:outline-none transition-colors text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 mb-1.5">Sitio Web</label>
+              <input
+                type="url"
+                value={store.website || ""}
+                onChange={(e) => setStore({ ...store, website: e.target.value })}
+                placeholder="https://mitienda.com"
+                className="w-full px-4 py-2.5 rounded-lg border border-slate-200 focus:border-vender-gold focus:outline-none transition-colors text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 mb-1.5">Descripción</label>
+              <textarea
+                value={store.description || ""}
+                onChange={(e) => setStore({ ...store, description: e.target.value })}
+                placeholder="Describe tu tienda..."
+                rows={3}
+                className="w-full px-4 py-2.5 rounded-lg border border-slate-200 focus:border-vender-gold focus:outline-none transition-colors resize-none text-sm"
+              />
+            </div>
+          </div>
         </div>
       </div>
 
-      <button
-        onClick={handleSave}
-        disabled={saving}
-        className="w-full bg-vender-gold hover:bg-[#b8962e] text-vender-blue font-bold py-3 rounded-xl transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
-      >
-        {saving ? (
-          <>
-            <div className="w-4 h-4 border-2 border-vender-blue border-t-transparent rounded-full animate-spin" />
-            Guardando...
-          </>
-        ) : 'Guardar Cambios'}
-      </button>
+      {/* Footer de guardado */}
+      <div className="flex justify-end">
+        <button
+          onClick={handleSave}
+          disabled={saving}
+          className="w-full sm:w-auto bg-vender-gold text-vender-blue font-semibold rounded-xl px-6 py-2.5 transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+        >
+          {saving ? (
+            <>
+              <div className="w-4 h-4 border-2 border-vender-blue border-t-transparent rounded-full animate-spin" />
+              Guardando...
+            </>
+          ) : 'Guardar Cambios'}
+        </button>
+      </div>
     </div>
   );
 }
@@ -403,7 +409,7 @@ function BannersTab({ storeId, categorias }: { storeId: string | null; categoria
   };
 
   return (
-    <div className="space-y-6">
+    <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-6">
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-bold text-vender-blue">Banners Promocionales</h2>
         <button
@@ -646,109 +652,111 @@ function RedesTab({ store, setStore, storeId, onStoreUpdate }: { store: Partial<
 
   return (
     <div className="space-y-6">
-      <h2 className="text-lg font-bold text-vender-blue">Redes Sociales</h2>
+      {/* Card: Redes Sociales */}
+      <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-5">
+        <h2 className="text-lg font-bold text-vender-blue">Redes Sociales</h2>
 
-      <div className="grid gap-4">
+        <div className="grid gap-4">
         {/* WhatsApp */}
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-3">
           <div
-            className="w-12 h-12 rounded-xl flex items-center justify-center text-white"
+            className="w-10 h-10 rounded-lg flex-shrink-0 flex items-center justify-center text-white"
             style={{ backgroundColor: "#25D366" }}
           >
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" viewBox="0 0 24 24" fill="currentColor">
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 24 24" fill="currentColor">
               <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
             </svg>
           </div>
-          <div className="flex-1">
-            <input
-              type="tel"
-              value={whatsappNumber}
-              onChange={(e) => setWhatsappNumber(e.target.value.replace(/\D/g, ''))}
-              placeholder="584121234567"
-              maxLength={15}
-              className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-vender-gold focus:outline-none transition-colors"
-            />
-          </div>
+          <input
+            type="tel"
+            value={whatsappNumber}
+            onChange={(e) => setWhatsappNumber(e.target.value.replace(/\D/g, ''))}
+            placeholder="584121234567"
+            maxLength={15}
+            className="flex-1 min-w-0 px-3 py-2.5 rounded-lg border border-slate-200 focus:border-vender-gold focus:outline-none transition-colors text-sm"
+          />
         </div>
 
         {/* Instagram */}
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-3">
           <div
-            className="w-12 h-12 rounded-xl flex items-center justify-center text-white"
+            className="w-10 h-10 rounded-lg flex-shrink-0 flex items-center justify-center text-white"
             style={{ backgroundColor: "#E1306C" }}
           >
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" viewBox="0 0 24 24" fill="currentColor">
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 24 24" fill="currentColor">
               <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/>
             </svg>
           </div>
-          <div className="flex-1 flex items-center gap-2">
-            <span className="text-gray-500 font-medium">@</span>
+          <div className="flex-1 min-w-0 flex items-center gap-2">
+            <span className="text-gray-400 font-medium">@</span>
             <input
               type="text"
               value={instagramUser}
               onChange={(e) => setInstagramUser(e.target.value.replace('@', ''))}
-              placeholder="mi_tienda"
-              className="flex-1 px-4 py-3 rounded-xl border border-gray-200 focus:border-vender-gold focus:outline-none transition-colors"
+              placeholder="usuario"
+              className="flex-1 min-w-0 px-3 py-2.5 rounded-lg border border-slate-200 focus:border-vender-gold focus:outline-none transition-colors text-sm"
             />
           </div>
         </div>
 
         {/* TikTok */}
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-3">
           <div
-            className="w-12 h-12 rounded-xl flex items-center justify-center text-white"
+            className="w-10 h-10 rounded-lg flex-shrink-0 flex items-center justify-center text-white"
             style={{ backgroundColor: "#000000" }}
           >
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" viewBox="0 0 24 24" fill="currentColor">
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 24 24" fill="currentColor">
               <path d="M19.59 6.69a4.83 4.83 0 01-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 01-5.2 1.74 2.89 2.89 0 012.31-4.64 2.93 2.93 0 01.88.13V9.4a6.84 6.84 0 00-1-.05A6.33 6.33 0 005 20.1a6.34 6.34 0 0010.86-4.43v-7a8.16 8.16 0 004.77 1.52v-3.4a4.85 4.85 0 01-1-.1z"/>
             </svg>
           </div>
-          <div className="flex-1 flex items-center gap-2">
-            <span className="text-gray-500 font-medium">@</span>
+          <div className="flex-1 min-w-0 flex items-center gap-2">
+            <span className="text-gray-400 font-medium">@</span>
             <input
               type="text"
               value={tiktokUser}
               onChange={(e) => setTiktokUser(e.target.value.replace('@', ''))}
-              placeholder="mi_tienda"
-              className="flex-1 px-4 py-3 rounded-xl border border-gray-200 focus:border-vender-gold focus:outline-none transition-colors"
+              placeholder="usuario"
+              className="flex-1 min-w-0 px-3 py-2.5 rounded-lg border border-slate-200 focus:border-vender-gold focus:outline-none transition-colors text-sm"
             />
           </div>
         </div>
 
         {/* Facebook */}
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-3">
           <div
-            className="w-12 h-12 rounded-xl flex items-center justify-center text-white"
+            className="w-10 h-10 rounded-lg flex-shrink-0 flex items-center justify-center text-white"
             style={{ backgroundColor: "#1877F2" }}
           >
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" viewBox="0 0 24 24" fill="currentColor">
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 24 24" fill="currentColor">
               <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
             </svg>
           </div>
-          <div className="flex-1">
-            <input
-              type="url"
-              value={store.facebook || ""}
-              onChange={(e) => setStore({ ...store, facebook: e.target.value })}
-              placeholder="https://facebook.com/mi-pagina"
-              className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-vender-gold focus:outline-none transition-colors"
-            />
-          </div>
+          <input
+            type="url"
+            value={store.facebook || ""}
+            onChange={(e) => setStore({ ...store, facebook: e.target.value })}
+            placeholder="facebook.com/mi-pagina"
+            className="flex-1 min-w-0 px-3 py-2.5 rounded-lg border border-slate-200 focus:border-vender-gold focus:outline-none transition-colors text-sm"
+          />
+        </div>
         </div>
       </div>
 
-      <button
-        onClick={handleSave}
-        disabled={saving}
-        className="w-full bg-vender-gold hover:bg-[#b8962e] text-vender-blue font-bold py-3 rounded-xl transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
-      >
-        {saving ? (
-          <>
-            <div className="w-4 h-4 border-2 border-vender-blue border-t-transparent rounded-full animate-spin" />
-            Guardando...
-          </>
-        ) : 'Guardar Cambios'}
-      </button>
+      {/* Footer de guardado */}
+      <div className="flex justify-end">
+        <button
+          onClick={handleSave}
+          disabled={saving}
+          className="w-full sm:w-auto bg-vender-gold text-vender-blue font-semibold rounded-xl px-6 py-2.5 transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+        >
+          {saving ? (
+            <>
+              <div className="w-4 h-4 border-2 border-vender-blue border-t-transparent rounded-full animate-spin" />
+              Guardando...
+            </>
+          ) : 'Guardar Cambios'}
+        </button>
+      </div>
     </div>
   );
 }
@@ -885,7 +893,7 @@ function CategoriasTab({ categorias, setCategorias, storeId }: {
   };
   
   return (
-    <div className="space-y-6">
+    <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-6">
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-bold text-vender-blue">Categorías</h2>
         <button 

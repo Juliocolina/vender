@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 
 interface Banner {
   id: string;
@@ -17,7 +17,6 @@ interface PromotionalBannersProps {
 export function PromotionalBanners({ banners, onCategoryClick }: PromotionalBannersProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
-  const sliderRef = useRef<HTMLDivElement>(null);
 
   // Rotación automática cada 5 segundos
   useEffect(() => {
@@ -30,17 +29,6 @@ export function PromotionalBanners({ banners, onCategoryClick }: PromotionalBann
     return () => clearInterval(interval);
   }, [banners.length, isPaused]);
 
-  // Scroll automático suave
-  useEffect(() => {
-    if (sliderRef.current) {
-      const scrollPosition = currentIndex * sliderRef.current.offsetWidth;
-      sliderRef.current.scrollTo({
-        left: scrollPosition,
-        behavior: 'smooth'
-      });
-    }
-  }, [currentIndex]);
-
   if (banners.length === 0) return null;
 
   const handleClick = (banner: Banner) => {
@@ -51,32 +39,26 @@ export function PromotionalBanners({ banners, onCategoryClick }: PromotionalBann
 
   return (
     <div 
-      className="relative w-full bg-gray-100 overflow-hidden rounded-2xl my-4"
+      className="relative w-full bg-slate-50 overflow-hidden rounded-2xl my-4"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
       onTouchStart={() => setIsPaused(true)}
       onTouchEnd={() => setTimeout(() => setIsPaused(false), 2000)}
     >
-      {/* Slider horizontal */}
-      <div 
-        ref={sliderRef}
-        className="flex overflow-x-auto snap-x snap-mandatory scrollbar-hide"
-        style={{ 
-          scrollSnapType: 'x mandatory',
-          scrollbarWidth: 'none',
-          msOverflowStyle: 'none'
-        }}
-      >
-        {banners.map((banner) => (
+      {/* Contenedor con transición fade */}
+      <div className="relative max-h-56 sm:max-h-72">
+        {banners.map((banner, index) => (
           <div
             key={banner.id}
-            className="flex-shrink-0 w-full max-h-56 sm:max-h-72 relative snap-start cursor-pointer"
             onClick={() => handleClick(banner)}
+            className={`absolute inset-0 transition-opacity duration-700 ease-in-out cursor-pointer ${
+              index === currentIndex ? 'opacity-100 z-10' : 'opacity-0 z-0'
+            }`}
           >
             <img
               src={banner.image_url}
               alt={banner.category_name || 'Banner promocional'}
-              className="w-full h-full object-contain bg-gray-50"
+              className="w-full h-full object-contain"
             />
             
             {/* Badge de categoría si existe */}
@@ -87,15 +69,21 @@ export function PromotionalBanners({ banners, onCategoryClick }: PromotionalBann
             )}
           </div>
         ))}
+        
+        {/* Espaciador para mantener altura */}
+        <div className="w-full" style={{ paddingBottom: '56.25%' }} />
       </div>
 
       {/* Indicadores de carrusel */}
       {banners.length > 1 && (
-        <div className="absolute bottom-3 right-3 flex gap-1.5">
+        <div className="absolute bottom-3 right-3 flex gap-1.5 z-20">
           {banners.map((_, index) => (
             <button
               key={index}
-              onClick={() => setCurrentIndex(index)}
+              onClick={(e) => {
+                e.stopPropagation();
+                setCurrentIndex(index);
+              }}
               className={`w-2 h-2 rounded-full transition-all ${
                 index === currentIndex ? 'bg-vender-gold w-4' : 'bg-white/80'
               }`}
